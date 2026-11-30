@@ -1999,6 +1999,15 @@ $('thoat').onclick = thoat;
   if (PHIEN) {
     try { META = await goi('layMeta', PHIEN.token); return hien(NHUNG ? 'bc' : 'tra'); } catch (e) { PHIEN = null; }
   }
+  // Nhúng trong tab 3 trang BH: dùng phiên đăng nhập BH trên máy (cùng địa chỉ), không bắt nhập mật khẩu lần hai (người dùng chốt 30/11/2026)
+  if (NHUNG) {
+    let bh = null;
+    try { bh = JSON.parse(localStorage.getItem('_authSession')); } catch (e) {}
+    if (bh && bh.pass && bh.expiresAt > Date.now()) {
+      try { const r = await goi('dangNhapBH', bh.pass); META = r.meta; luuPhien({ token: r.token, ma: r.ma, het: r.het }); return hien('bc'); }
+      catch (e) { hien('dn'); $('loi-dn').textContent = e.message; return; }
+    }
+  }
   hien('dn');
 })();
 </script>
