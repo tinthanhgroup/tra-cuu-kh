@@ -1856,9 +1856,9 @@ async function bcTai() {
   $('bc-ngay').hidden = BC.muc !== 'lt';
   $('bc-loi').textContent = '';
   // đang xem mục này: làm mờ trang cũ trong lúc tải (không xóa → không nháy, không nhảy vị trí); mục khác thì "Đang tải…"
-  const nd = $('bc-nd'), cungMuc = nd.dataset.muc === BC.muc;
+  const nd = $('bc-nd'), cungMuc = nd.dataset.dangXem === BC.muc;
   if (cungMuc) { nd.style.minHeight = nd.offsetHeight + 'px'; nd.classList.add('dang-tai'); } else nd.innerHTML = '<p class="mo">Đang tải…</p>';
-  nd.dataset.muc = BC.muc;
+  nd.dataset.dangXem = BC.muc;   // không dùng data-muc: bấm trong trang sẽ bị hiểu là chuyển mục (lỗi lọc 01/12/2026)
   try {
     if (BC.muc === 'ls') veBcLs(await goi('bcLamSom', PHIEN.token, BC.cn));
     else if (BC.muc === 'nb') await bcNb();
@@ -1995,8 +1995,7 @@ $('thoat').onclick = thoat;
 
 (async () => {
   try { PHIEN = JSON.parse(localStorage.getItem('gtgt')) || JSON.parse(sessionStorage.getItem('gtgt')); } catch (e) {}
-  // Phiên tra cứu cũ hết hạn: trang nhúng BH bỏ phiên cũ rồi thử phiên BH bên dưới (01/12/2026: trước đây dừng ở màn đăng nhập)
-  if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) { thoat(); if (!NHUNG) { $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; return; } }
+  if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) { thoat(); $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; return; }
   if (PHIEN) {
     try { META = await goi('layMeta', PHIEN.token); return hien(NHUNG ? 'bc' : 'tra'); } catch (e) { PHIEN = null; }
   }
