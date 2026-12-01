@@ -1995,7 +1995,8 @@ $('thoat').onclick = thoat;
 
 (async () => {
   try { PHIEN = JSON.parse(localStorage.getItem('gtgt')) || JSON.parse(sessionStorage.getItem('gtgt')); } catch (e) {}
-  if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) { thoat(); $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; return; }
+  // Phiên tra cứu cũ hết hạn: trang nhúng BH bỏ phiên cũ rồi thử phiên BH bên dưới (01/12/2026: trước đây dừng ở màn đăng nhập)
+  if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) { thoat(); if (!NHUNG) { $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; return; } }
   if (PHIEN) {
     try { META = await goi('layMeta', PHIEN.token); return hien(NHUNG ? 'bc' : 'tra'); } catch (e) { PHIEN = null; }
   }
