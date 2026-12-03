@@ -270,6 +270,7 @@
   .dv-tren .card { margin-bottom: 0; }
   .dv-mot { margin-top: 16px; }
   html.nhung .topbar { display: none; }   /* nhúng trong trang BH: trang BH đã có thanh tiêu đề */
+  html.nhung #man-dn h2, html.nhung #ma, html.nhung #mk, html.nhung #nut-dn { display: none; }   /* nhúng: không đăng nhập riêng (03/12/2026) */
   .dv-lon { display: grid; grid-template-columns: minmax(0, 3fr) minmax(min-content, 2fr); gap: 16px; margin-top: 16px; }
   .dv-lon > .card { display: flex; flex-direction: column; margin-bottom: 0; }
   .dv-lon #dv-td { flex: 1; min-height: 0; }
@@ -593,7 +594,9 @@ function goi(ham, ...thamSo) {
 }
 
 // Ghi nhớ đăng nhập trên máy này tới hạn máy chủ cấp (ADMIN 24 giờ, tài khoản khác 8 giờ; người dùng chốt 27/11/2026)
-function luuPhien(p) { PHIEN = p; try { localStorage.setItem('gtgt', JSON.stringify(p)); } catch (e) {} }
+// Nhúng trong tab 3 BH: phiên riêng (khóa gtgt_bh), chỉ cấp qua phiên BH, không dùng chung phiên trang tra cứu (03/12/2026)
+const KHOA_PHIEN = new URLSearchParams(location.search).get('nhung') === 'tonghop' ? 'gtgt_bh' : 'gtgt';
+function luuPhien(p) { PHIEN = p; try { localStorage.setItem(KHOA_PHIEN, JSON.stringify(p)); } catch (e) {} }
 function hien(man) {
   if (man === 'tra' && META.vai === 'letan') man = 'lt';
   if (man === 'tra' && META.vai === 'baocao') man = 'bc';
@@ -639,7 +642,19 @@ async function dangNhap() {
   $('nut-dn').disabled = false;
 }
 
-function thoat() { PHIEN = null; BC_NHO.clear(); BC.cn = null; BC.muc = null; try { localStorage.removeItem('gtgt'); sessionStorage.removeItem('gtgt'); } catch (e) {} $('ket-qua').innerHTML = ''; hien('dn'); }
+function thoat() { PHIEN = null; BC_NHO.clear(); BC.cn = null; BC.muc = null; try { localStorage.removeItem(KHOA_PHIEN); sessionStorage.removeItem(KHOA_PHIEN); } catch (e) {} $('ket-qua').innerHTML = ''; hien('dn'); }
+/** Hết phiên: trang thường thì đăng nhập lại; nhúng BH thì tự xin phiên mới bằng phiên BH, không hiện ô đăng nhập. */
+function hetPhien() { thoat(); if (NHUNG) vaoBH(); else $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; }
+/** Nhúng BH: lấy phiên từ đăng nhập trang BH trên máy (cùng địa chỉ); lỗi thì báo kèm nút Thử lại, không có ô đăng nhập. */
+async function vaoBH() {
+  let bh = null;
+  try { bh = JSON.parse(localStorage.getItem('_authSession')); } catch (e) {}
+  hien('dn');
+  if (!bh || !bh.pass || !(bh.expiresAt > Date.now())) { $('loi-dn').textContent = 'Phiên đăng nhập trang BH đã hết. Tải lại trang BH (F5) để đăng nhập.'; return; }
+  $('loi-dn').textContent = 'Đang tải…';
+  try { const r = await goi('dangNhapBH', bh.pass); META = r.meta; luuPhien({ token: r.token, ma: r.ma, het: r.het }); $('loi-dn').textContent = ''; hien('bc'); }
+  catch (e) { $('loi-dn').innerHTML = esc(e.message) + ' <a href="#" class="lien" id="thu-lai">Thử lại</a>'; $('thu-lai').onclick = ev => { ev.preventDefault(); vaoBH(); }; }
+}
 
 async function traCuu(bien) {
   bien = bien || $('bien').value;
@@ -660,7 +675,7 @@ async function traCuu(bien) {
     } else $('ket-qua').innerHTML = veXe(x, Number($('km').value) || 0);
   } catch (e) {
     $('ket-qua').innerHTML = '';
-    if (e.message.includes('HET_PHIEN')) { thoat(); $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; }
+    if (e.message.includes('HET_PHIEN')) { hetPhien(); }
     else $('loi-tra').textContent = e.message;
   }
   $('nut-tra').disabled = false;
@@ -1013,7 +1028,7 @@ async function ltGoi(ham, ...thamSo) {
   $('lt-loi').textContent = '';
   try { return await goi(ham, PHIEN.token, ...thamSo); }
   catch (e) {
-    if (e.message.includes('HET_PHIEN')) { thoat(); $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; }
+    if (e.message.includes('HET_PHIEN')) { hetPhien(); }
     else $('lt-loi').textContent = e.message;
     return null;
   }
@@ -1882,7 +1897,7 @@ async function bcTai() {
   catch (e) {
     if (luot !== BC_LUOT) return;
     $('bc-nd').innerHTML = '';
-    if (e.message.includes('HET_PHIEN')) { thoat(); $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; }
+    if (e.message.includes('HET_PHIEN')) { hetPhien(); }
     else $('bc-loi').textContent = e.message;
     anThanhBc();
   }
@@ -1994,20 +2009,13 @@ $('bien').onkeydown = $('km').onkeydown = e => { if (e.key === 'Enter') traCuu()
 $('thoat').onclick = thoat;
 
 (async () => {
-  try { PHIEN = JSON.parse(localStorage.getItem('gtgt')) || JSON.parse(sessionStorage.getItem('gtgt')); } catch (e) {}
-  if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) { thoat(); $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; return; }
+  try { PHIEN = JSON.parse(localStorage.getItem(KHOA_PHIEN)) || JSON.parse(sessionStorage.getItem(KHOA_PHIEN)); } catch (e) {}
+  if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) return hetPhien();
   if (PHIEN) {
     try { META = await goi('layMeta', PHIEN.token); return hien(NHUNG ? 'bc' : 'tra'); } catch (e) { PHIEN = null; }
   }
-  // Nhúng trong tab 3 trang BH: dùng phiên đăng nhập BH trên máy (cùng địa chỉ), không bắt nhập mật khẩu lần hai (người dùng chốt 30/11/2026)
-  if (NHUNG) {
-    let bh = null;
-    try { bh = JSON.parse(localStorage.getItem('_authSession')); } catch (e) {}
-    if (bh && bh.pass && bh.expiresAt > Date.now()) {
-      try { const r = await goi('dangNhapBH', bh.pass); META = r.meta; luuPhien({ token: r.token, ma: r.ma, het: r.het }); return hien('bc'); }
-      catch (e) { hien('dn'); $('loi-dn').textContent = e.message; return; }
-    }
-  }
+  // Nhúng trong tab 3 trang BH: chỉ dùng phiên đăng nhập BH, không có ô đăng nhập riêng (chốt 30/11, bỏ hẳn 03/12/2026)
+  if (NHUNG) return vaoBH();
   hien('dn');
 })();
 </script>
