@@ -1565,7 +1565,7 @@ function veBcDvTong(d) {
     + o('Hoàn thành chỉ tiêu tháng', pt(tt, ct))
     + o('So chỉ tiêu lũy kế tới ' + den, lech(tt, ctDen) + ' tr', pt(tt, ctDen) + ' lũy kế', tt < ctDen ? 'do' : '')
     + (d.nbO || o('Lượt xe từ đầu tháng', tien(luot), 'đến ' + den))
-    + o('Cập nhật', esc(String(d.cap_nhat || '–').replace(/\/\d{4}/, '')), luc(d.cap_nhat)) + '</div>'
+    + o('Cập nhật', esc(String(d.cap_nhat || '–').replace(/\/\d{4}/, '')), capNhatPhu(d.cap_nhat)) + '</div>'
     + '<div class="bc-chu">Doanh thu khai thác: chưa VAT, không tính nội bộ, bảo hành, PDI; các chi nhánh đặt cạnh nhau, không xếp hạng. Chọn từng chi nhánh ở trên để xem chi tiết.</div>'
     // biểu đồ tiến độ là trung tâm: cột trái, to hẳn; bảng chi nhánh và biểu đồ 3 xếp chồng cột phải (người dùng chốt 28/11/2026)
     + '<div class="dv-lon">' + the('Tiến độ chỉ tiêu tháng ' + +thang.slice(5) + ' (% chỉ tiêu tháng)', '<div class="dv-cu">' + duong.map(sr => '<span><i style="background:' + sr.mau + '"></i>' + sr.ten + '</span>').join('')
@@ -1599,6 +1599,15 @@ function luc(s) {
   const phut = Math.max(0, Math.round((Date.now() - new Date(+m[3], m[2] - 1, +m[1], +m[4], +m[5])) / 60000));
   return phut < 60 ? phut + ' phút trước' : phut < 1440 ? Math.round(phut / 60) + ' giờ trước' : Math.round(phut / 1440) + ' ngày trước';
 }
+
+/** Lần cập nhật tiếp theo: tác vụ máy phụ chạy 17:45 và 20:00 mỗi ngày (TRIEN_KHAI.md, Cập nhật dữ liệu hằng ngày). */
+const GIO_CAP_NHAT = ['17:45', '20:00'];
+function lanToi() {
+  const n = new Date(), hm = String(n.getHours()).padStart(2, '0') + ':' + String(n.getMinutes()).padStart(2, '0');
+  const g = GIO_CAP_NHAT.find(x => x > hm);
+  return 'tiếp theo ' + (g || GIO_CAP_NHAT[0] + ' mai');
+}
+const capNhatPhu = s => [luc(s), lanToi()].filter(Boolean).join(' · ');
 
 const tr10 = v => (Math.round(v / 1e7) * 10).toLocaleString('vi-VN');   // triệu, làm tròn hàng chục (ô KPI, bảng chi nhánh: dễ nhớ, người dùng chốt 28/11/2026)
 const tr0 = v => Math.round(v / 1e6).toLocaleString('vi-VN');   // triệu, làm tròn đơn vị (bảng 1 Toàn hệ thống, người dùng chốt 28/11/2026)
@@ -1674,7 +1683,7 @@ function veBcDv(d) {
     + o('Hoàn thành chỉ tiêu tháng', d.chi_tieu ? Math.round(tt / d.chi_tieu * 100) + '%' : '–')
     + o('So chỉ tiêu lũy kế tới ' + den, d.chi_tieu ? (tt >= ctDen ? '+' : '−') + tr10(Math.abs(tt - ctDen)) + ' tr' : '–', d.chi_tieu ? Math.round(tt / (ctDen || 1) * 100) + '% lũy kế' : '', d.chi_tieu && tt < ctDen ? 'do' : '')
     + (d.nbO || o('Lượt xe từ đầu tháng', tien(luotTh), 'đến ' + den))
-    + o('Cập nhật', esc(String(d.cap_nhat || '–').replace(/\/\d{4}/, '')), luc(d.cap_nhat)) + '</div>'
+    + o('Cập nhật', esc(String(d.cap_nhat || '–').replace(/\/\d{4}/, '')), capNhatPhu(d.cap_nhat)) + '</div>'
     + '<div class="bc-chu">Doanh thu khai thác: chưa VAT, theo ngày thanh toán, không tính nội bộ, bảo hành, PDI; lệnh đến ' + ngayVN(d.vao_den) + ', thanh toán đến ' + ngayVN(d.tt_den) + '.</div>'
     + '<div class="dv-tren">'
     + the('Doanh thu khai thác lũy kế so với chỉ tiêu (triệu)', '<div class="dv-cu"><span><i style="background:var(--dv-chinh)"></i>Thực tế lũy kế</span><span><i class="net"></i>Chỉ tiêu lũy kế</span></div>'
