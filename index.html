@@ -1815,6 +1815,10 @@ function veBcNbTong(d) {
       'Kéo về: khách nhóm B, C quay lại thành nhóm A. Rơi ra: khách nhóm A quá 8 tháng chưa quay lại thành nhóm B.')
     + the('Hiệu quả nhắn (nhóm A)', 'Khách vào bảo dưỡng trong 30 ngày sau tin đầu tiên.',
       coHq ? bang(['Đại lý', 'Xe nhận tin đủ 30 ngày', 'Vào xưởng trong 30 ngày', 'Tỷ lệ', 'Xe nhận tin chưa đủ 30 ngày', 'Đã quay lại'], hangHq, [1, 2, 3, 4, 5])
+        + '<div class="bc-chu" style="margin-top:8px;line-height:1.6">Mỗi xe tính một lần, từ ngày nhận tin đầu tiên của hệ thống (không tính tin đại lý gửi ngoài).<br>'
+        + '<b>Xe nhận tin đủ 30 ngày</b>: tin đầu tiên đã qua 30 ngày (tính đến ngày dữ liệu DMS). <b>Vào xưởng trong 30 ngày</b>: trong số đó, xe có lệnh bảo dưỡng trong 30 ngày sau tin. <b>Tỷ lệ</b> = Vào xưởng / Xe đủ 30 ngày: chỉ số chính để so các tuần.<br>'
+        + '<b>Xe nhận tin chưa đủ 30 ngày</b>: còn đang trong 30 ngày theo dõi. <b>Đã quay lại</b>: trong số đó, xe đã làm bảo dưỡng sau tin; số tạm, đủ 30 ngày thì chuyển sang cột bên trái.<br>'
+        + 'Chỉ tính lệnh bảo dưỡng (sửa chữa, đồng sơn không tính). Số này gồm cả khách tự đến đúng hạn, chưa phải toàn bộ là do tin nhắn.</div>'
         : '<p class="mo">Chưa đủ dữ liệu: tin đầu tiên gửi 25–27/11/2026, tỷ lệ 30 ngày có từ cuối tháng 12/2026.</p>',
       'Chỉ tính xe đã nhận tin đủ 30 ngày; xe mới nhận tin để riêng.')
     + the('Chất lượng liên lạc', 'Thiếu/sai SĐT: xe nhóm A không có số di động hợp lệ trên DMS.',
