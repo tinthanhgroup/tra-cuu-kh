@@ -255,6 +255,8 @@
   .nb-tin { margin-top: 12px; font-size: var(--fs-2); }
   .nb-tin div { padding: 4px 0; border-top: 1px solid var(--line); }
   a[data-nb] { cursor: pointer; }
+  .nb-tt { margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent); font-size: var(--fs-2); line-height: 1.6; }
+  .nb-tt .t-do { color: var(--red); }
   /* Mục Dịch vụ: biểu đồ SVG (đường lũy kế, cột ngày), chú thích xưởng */
   .dv-bd { width: 100%; height: auto; display: block; margin-top: 8px; }
   .dv-bd text { font: 400 11px Inter, system-ui, sans-serif; fill: var(--muted); }
@@ -670,7 +672,7 @@ async function traCuu(bien) {
     } else if (x.nbChi) {
       XE = null;
       $('ket-qua').innerHTML = '<div class="ket-qua"><div class="card"><div class="xe"><span class="bien">' + esc(x.nbChi.b) + '</span><span class="mo">' + esc(x.nbChi.model) + '</span></div>'
-        + '<div class="khach">' + esc(x.nbChi.ten) + '</div><div class="dong-phu">Xe không vào xưởng từ 01/2025 nên trang tư vấn không có lịch sử; dưới đây là phần nhắc bảo dưỡng.</div></div>'
+        + '<div class="khach">' + esc(x.nbChi.ten) + '</div>' + nbTomTat(x.nbChi) + '<div class="dong-phu">Xe không vào xưởng từ 01/2025 nên trang tư vấn không có lịch sử; dưới đây là phần nhắc bảo dưỡng.</div></div>'
         + veNb(x.nbChi) + '</div>';
     } else $('ket-qua').innerHTML = veXe(x, Number($('km').value) || 0);
   } catch (e) {
@@ -839,7 +841,7 @@ function veKhach(x, d, g, phu) {
   return '<div class="card"><div class="xe"><span class="bien">' + esc(x.b) + '</span><span class="mo">' + esc(mo ? mo[0] : chuanModel(x.m)) + (x.nsx ? ' (SX ' + x.nsx + ')' : '') + '</span></div>'
     + '<div class="khach">' + esc(chuanTen(x.kh)) + (x.dt ? ' · ' + esc(x.dt) : '')
     + (x.the.length ? ' · ' + esc(x.the.map(t => t === 'BD đều' ? 'bảo dưỡng đều' : t.charAt(0).toLowerCase() + t.slice(1)).join(', ')) : '') + '</div>'
-    + veLanCuoi(x)
+    + veLanCuoi(x) + nbTomTat(x.nb)
     + '<div class="anh-so so-lieu' + (anh ? '' : ' khong-anh') + '">'
     + (anh ? '<img class="anh-xe" src="' + ANH_XE + anh + '.webp" alt="' + esc(mo[0]) + '" onerror="this.parentNode.classList.add(\'khong-anh\'); this.remove()">' : '')
     + '<div class="ds-so">' + o('km', d.uoc ? 'Km ước tính' : 'Km hôm nay', tien(d.km), kpd) + o('lan', 'Vào xưởng', x.sl + ' lần', 'tổng ' + trieu(x.tong))
@@ -1208,6 +1210,32 @@ function mocKeTiep(n) {
   if (tin.length === 1 && tin[0][1] === 'Nhắc trước kỳ' && n.han) return 'Tin 2: tuần có ngày tới hạn ' + ngayVN(n.han);
   const cuoi = tin[tin.length - 1][0], moc = n.han && n.han > cuoi ? n.han : cuoi;
   return 'Gọi: từ ' + ngayVN(cong(moc, 15)) + ' nếu khách chưa quay lại';
+}
+
+/** Dòng tóm tắt cho CVDV dưới tên khách (người dùng chốt 10/12/2026): tin nhắc gần nhất cách đây bao lâu, đã tới khách
+ *  chưa, kết quả gọi / phản hồi gần nhất. Dữ liệu n.lh do cap_nhat_ket_qua.py (26) làm mới hằng ngày. */
+const NB_TIN_CVDV = { 'Nhắc trước kỳ': 'nhắc trước hạn', 'Nhắc khi tới kỳ': 'nhắc đúng hạn', 'Nhắn bù': 'nhắc xe quá hạn' };
+const NB_LOI_CVDV = { 1: 'lỗi gửi', 2: 'khách không có Zalo', 3: 'Zalo của khách bản cũ', 4: 'khách chặn tin', 5: 'số điện thoại không hợp lệ', 6: 'lỗi chưa rõ' };
+function nbTomTat(n) {
+  const lh = n && n.lh;
+  if (!lh) return '';
+  const cach = s => { const d = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(s + 'T00:00:00')) / 864e5);
+    return d <= 0 ? 'hôm nay' : d === 1 ? 'hôm qua' : 'cách đây ' + d + ' ngày'; };
+  const dong = [], tin = lh.tin || [];
+  if (tin.length) {
+    const t = tin[tin.length - 1], sms = t[1] === 'SMS';
+    dong.push('Đã nhắn ' + (sms ? 'SMS' : 'Zalo') + (tin.length > 1 ? ' lần ' + tin.length : '') + (NB_TIN_CVDV[t[1]] ? ' (' + NB_TIN_CVDV[t[1]] + ')' : '')
+      + ' <b>' + cach(t[0]) + '</b>, ' + ngayVN(t[0])
+      + (sms ? '' : t[2] == null ? ' · đã tới khách' : ' · <span class="t-do">không tới được khách: ' + (NB_LOI_CVDV[t[2]] || 'lỗi') + '</span>'));
+  }
+  // kết quả gọi (sheet 3) hoặc phản hồi khách (sheet 2) gần nhất; ngày hẹn chỉ hiện khi hợp lý (0–60 ngày sau tuần ghi)
+  const g = (lh.goi || []).map(x => ['CSKH gọi', x]).concat((lh.ph || []).map(x => ['Khách phản hồi', x]))
+    .sort((a, b) => a[1][0] < b[1][0] ? -1 : 1).pop();
+  if (g) {
+    const nhan = g[0], tu = g[1][0], kq = g[1][1], hen = g[1][2], lech = hen ? (new Date(hen) - new Date(tu)) / 864e5 : null;
+    dong.push(nhan + ' (tuần ' + ngayVN(tu) + '): <b>' + esc(kq) + '</b>' + (hen && lech >= 0 && lech <= 60 ? ', hẹn ' + ngayVN(hen) : ''));
+  }
+  return dong.length ? '<div class="nb-tt">' + dong.join('<br>') + '</div>' : '';
 }
 
 /** Khối "Nhắc bảo dưỡng" của 1 xe: việc tuần này và lý do, mốc kỳ này, tin đã gửi, kết quả Zalo, phản hồi, gọi. */
