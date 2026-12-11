@@ -404,6 +404,8 @@
   .xr-ly-do { margin: 0; flex-wrap: wrap; }
   .xr-nut { display: flex; gap: 8px; }
   .xr-nut .btn { flex: 1; height: 40px; }
+  .xr-moc { margin: 0 0 8px; }
+  .xr-moc button { flex: 1; height: 36px; min-height: 36px; }
   .xr-nhom { font-size: var(--fs-2); color: var(--muted); margin: 12px 2px 6px; }
   .xr-h { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); }
   .xr-h:first-child { border-top: 0; }
@@ -1226,6 +1228,11 @@ document.addEventListener('change', async e => {
 // Thu ngân lập phiếu ra cổng; bảo vệ thu phiếu, bấm "Ra" ở xe trong danh sách hoặc nhập biển số. Ra tạm (chạy thử…) ghi lý do, người
 // đưa ra; xe về bấm "Vào lại". Giờ ra lấy theo máy chủ lúc bấm. Bấm nhầm: Hủy trong XR_HUY_PHUT phút (Code.gs)
 const XR = { d: null, hen: null, tam: null, bao: '' };
+// Mốc ngày vào của lệnh DMS trong danh sách (người dùng chốt 12/12/2026): 7 | 15 | 30 ngày, mặc định 7, máy nhớ lựa chọn.
+// Xe lễ tân nhập hôm nay luôn hiện; gõ biển số thì tìm trong cả danh sách (mọi mốc)
+const XR_MOC = [7, 15, 30];
+XR.moc = (() => { try { return XR_MOC.indexOf(+localStorage.getItem('xr_moc')) >= 0 ? +localStorage.getItem('xr_moc') : 7; } catch (e) { return 7; } })();
+const xrTrongMoc = (x, moc) => x.nguon === 'lt' || (new Date(XR.d.nay) - new Date(x.vao)) / 864e5 <= moc;
 // Sắp theo dãy số sau mã tỉnh và seri: 79A-01234 → 1234 (người dùng chốt 11/12/2026); số khung, biển lạ xếp cuối
 const soBien = b => { const m = /^\d{2}[A-Z]{1,2}(\d{4,5})$/.exec(gonBien(b)); return m ? +m[1] : Infinity; };
 // "79A-15800": phần mã tỉnh, seri nhạt, dãy số đậm để bảo vệ dò nhanh
@@ -1242,7 +1249,7 @@ async function xrGoi(ham, ...thamSo) {
   }
 }
 async function xrTai() { const d = await xrGoi('xrDanhSach'); if (d) { XR.d = d; veXr(); } }
-const xrKhop = () => { const q = gonBien($('xr-bien').value); return q ? XR.d.xe.filter(x => gonBien(x.b).includes(q)) : XR.d.xe; };
+const xrKhop = () => { const q = gonBien($('xr-bien').value); return q ? XR.d.xe.filter(x => gonBien(x.b).includes(q)) : XR.d.xe.filter(x => xrTrongMoc(x, XR.moc)); };
 
 /** Nút Ra cổng / Ra tạm ở ô nhập: khớp đúng 1 xe trong danh sách thì dùng xe đó, không khớp thì ghi như nhập tay. */
 function xrNhap(loai) {
@@ -1292,7 +1299,9 @@ function veXr() {
     + (r.phut > tamQua ? ' · <span class="t-do">đã đi ' + phutXr(r.phut) + '</span>' : '') + ' · ' + esc(r.lyDo) + ' · ' + esc(r.nguoi) + '</div></div>'
     + '<button class="btn" data-xr-vao="' + esc(r.id) + '">Vào lại</button></div>').join('') + '</div>' : '';
   const q = $('xr-bien').value.trim();
-  const trong = '<div class="xr-nhom">Xe trong xưởng (' + (q ? ds.length + '/' : '') + d.xe.length + ')</div>'
+  const moc = '<div class="loc xr-moc">' + XR_MOC.map(n => '<button data-xr-moc="' + n + '" class="' + (n === XR.moc && !q ? 'on' : '') + '">'
+    + n + ' ngày · ' + d.xe.filter(x => xrTrongMoc(x, n)).length + '</button>').join('') + '</div>';
+  const trong = '<div class="xr-nhom">Xe trong xưởng ' + (q ? '(tìm trong cả danh sách: ' + ds.length + ' xe)' : 'vào trong ' + XR.moc + ' ngày (' + ds.length + ')') + '</div>' + moc
     + (ds.length ? '<div class="lt-ds">' + ds.map(x => '<div class="xr-h"><div class="xe-lt"><div class="bien">' + bienXr(x.b) + '</div>'
       + '<div class="phu so-lieu">' + esc((MODEL[(x.m || '').toLowerCase().replace(/\s+/g, '')] || [chuanModel(x.m)])[0] || '')
       + (x.m ? ' · ' : '') + 'vào ' + (x.gio ? esc(x.gio) : ngayNgan(x.vao)) + '</div></div>'
@@ -1304,7 +1313,7 @@ function veXr() {
       + '<div class="phu so-lieu">' + esc(r.gio) + (r.nguon === 'Nhập tay' ? ' · nhập tay' : '') + '</div></div>'
       + (r.huy ? '<button class="btn" data-xr-huy="' + esc(r.id) + '">Hủy</button>' : '<span></span>') + '</div>').join('') + '</div></details>' : '';
   $('xr-nd').innerHTML = tam + trong + da
-    + '<div class="chu-thich">Danh sách gồm xe lễ tân nhập hôm nay và lệnh DMS chưa giao xe ' + (d.xeNgay ? d.xeNgay + ' ngày gần nhất' : '')
+    + '<div class="chu-thich">Danh sách gồm xe lễ tân nhập hôm nay (luôn hiện) và lệnh DMS chưa giao xe vào xưởng trong mốc đã chọn; gõ biển số thì tìm cả ' + (d.xeNgay || 30) + ' ngày'
     + (d.dmsCapNhat ? ' (DMS cập nhật ' + ngayNgan(d.dmsCapNhat) + ' ' + d.dmsCapNhat.slice(11) + ')' : '') + '. Xe không có trong danh sách: nhập đủ biển số rồi bấm Ra cổng.</div>';
 }
 
@@ -1318,6 +1327,10 @@ $('man-xr').onclick = async e => {
   if (t.closest('[data-xr-ra]')) { const x = tim(t.closest('[data-xr-ra]').dataset.xrRa); if (x) xrChon('ra', { b: x.b, m: x.m, nguon: 'ds' }); }
   else if (t.closest('[data-xr-tam]')) { const x = tim(t.closest('[data-xr-tam]').dataset.xrTam); if (x) xrChon('tam', { b: x.b, m: x.m, nguon: 'ds' }); }
   else if (t.closest('[data-xr-ly]')) { XR.tam.lyDo = t.closest('[data-xr-ly]').dataset.xrLy; veFormTam(); }
+  else if (t.closest('[data-xr-moc]')) {
+    XR.moc = +t.closest('[data-xr-moc]').dataset.xrMoc; try { localStorage.setItem('xr_moc', XR.moc); } catch (e) {}
+    $('xr-bien').value = ''; veXr();
+  }
   else if (t.closest('[data-xr-vao]')) { const d = await xrGoi('xrVaoLai', t.closest('[data-xr-vao]').dataset.xrVao); if (d) { XR.d = d; XR.bao = ''; veXr(); } }
   else if (t.closest('[data-xr-huy]') && confirm('Hủy lần ghi xe ra này (bấm nhầm)?')) {
     const d = await xrGoi('xrHuy', t.closest('[data-xr-huy]').dataset.xrHuy); if (d) { XR.d = d; XR.bao = ''; veXr(); }
