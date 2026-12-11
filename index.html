@@ -390,6 +390,30 @@
   .lt-h .tg { font-size: var(--fs-2); color: var(--muted); text-align: right; }
   .lt-h .btn { height: 40px; min-height: 40px; padding: 0 8px; }
   .lt-ct a { color: var(--accent); text-decoration: none; }
+  /* Bảo vệ: Xe ra cổng (điện thoại, người dùng chốt 11/12/2026) */
+  #man-xr { max-width: 640px; margin: 0 auto; }
+  #man-xr .thanh-tra { padding-top: 8px; }
+  #man-xr .thanh-tra .card { display: block; padding: 10px 12px; margin-bottom: 8px; }
+  .hang-xr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; }
+  .hang-xr input, .hang-xr .btn { height: 44px; min-height: 44px; }
+  .hang-xr input { font-size: var(--fs-4); }
+  .xr-bao { font-size: var(--fs-2); color: var(--green); margin-top: 6px; }
+  .xr-bao:empty { display: none; }
+  .xr-form { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 8px; font-size: var(--fs-3); }
+  .xr-form b { font-weight: 500; }
+  .xr-ly-do { margin: 0; flex-wrap: wrap; }
+  .xr-nut { display: flex; gap: 8px; }
+  .xr-nut .btn { flex: 1; height: 40px; }
+  .xr-nhom { font-size: var(--fs-2); color: var(--muted); margin: 12px 2px 6px; }
+  .xr-h { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; padding: 6px 10px; border-top: 1px solid var(--line); }
+  .xr-h:first-child { border-top: 0; }
+  .xr-h .bien { font-size: var(--fs-5); font-weight: 500; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .xr-h .bien .tinh { color: var(--hint); font-weight: 400; font-size: var(--fs-3); }
+  .xr-h .bien .tag { vertical-align: 3px; }
+  .xr-h .phu { font-size: var(--fs-1); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .xr-h .btn { height: 40px; min-height: 40px; padding: 0 14px; }
+  .xr-da { margin-top: 12px; }
+  .xr-da summary { font-size: var(--fs-2); color: var(--accent); cursor: pointer; margin: 0 2px 6px; }
   .hen-them { display: block; padding: 8px 12px; border-top: 1px solid var(--line); font-size: var(--fs-2); color: var(--accent); }
 
   @media (min-width: 700px) {
@@ -463,6 +487,21 @@
       <div class="lt-tom so-lieu" id="lt-tom"></div>
     </div></div>
     <div id="lt-ds"></div>
+  </section>
+
+  <!-- Bảo vệ "Xe ra cổng" (tài khoản BAOVE, điện thoại; người dùng chốt 11/12/2026): ghi xe ra cổng, ra tạm, vào lại -->
+  <section id="man-xr" hidden>
+    <div class="thanh-tra"><div class="card">
+      <div class="hang-xr">
+        <input id="xr-bien" placeholder="Biển số (gõ vài số để tìm)" autocapitalize="characters" autocomplete="off">
+        <button class="btn btn-primary" id="xr-ra">Ra cổng</button>
+        <button class="btn" id="xr-tam">Ra tạm</button>
+      </div>
+      <div id="xr-form"></div>
+      <div class="loi" id="xr-loi"></div>
+      <div class="xr-bao" id="xr-bao"></div>
+    </div></div>
+    <div id="xr-nd"></div>
   </section>
 
   <!-- Tổng hợp Lễ tân (thay email 16h): chọn chi nhánh, ngày; số liệu ngày + 30 ngày gần nhất -->
@@ -601,14 +640,22 @@ const KHOA_PHIEN = new URLSearchParams(location.search).get('nhung') === 'tongho
 function luuPhien(p) { PHIEN = p; try { localStorage.setItem(KHOA_PHIEN, JSON.stringify(p)); } catch (e) {} }
 function hien(man) {
   if (man === 'tra' && META.vai === 'letan') man = 'lt';
+  if (man === 'tra' && META.vai === 'baove') man = 'xr';
   if (man === 'tra' && META.vai === 'baocao') man = 'bc';
-  $('man-dn').hidden = man !== 'dn'; $('man-tra').hidden = man !== 'tra'; $('man-lt').hidden = man !== 'lt'; $('man-bc').hidden = man !== 'bc';
+  $('man-dn').hidden = man !== 'dn'; $('man-tra').hidden = man !== 'tra'; $('man-lt').hidden = man !== 'lt'; $('man-bc').hidden = man !== 'bc'; $('man-xr').hidden = man !== 'xr';
   $('thoat').hidden = man === 'dn';
   $('ai').textContent = man !== 'dn' ? PHIEN.ma : '';
   $('cn').hidden = man === 'dn' || man === 'bc';
-  document.querySelector('.topbar h1').firstChild.textContent = man === 'lt' ? 'Lễ tân dịch vụ' : man === 'bc' ? 'Tổng hợp' : 'Tra cứu dịch vụ bảo dưỡng';
-  clearInterval(LT.hen);
-  if (man === 'bc') {
+  document.querySelector('.topbar h1').firstChild.textContent = man === 'lt' ? 'Lễ tân dịch vụ' : man === 'xr' ? 'Xe ra cổng' : man === 'bc' ? 'Tổng hợp' : 'Tra cứu dịch vụ bảo dưỡng';
+  clearInterval(LT.hen); clearInterval(XR.hen);
+  if (man === 'xr') {
+    $('cn').textContent = META.chi_nhanh;
+    XR.bao = ''; XR.tam = null; veFormTam();
+    $('xr-nd').innerHTML = '<p class="mo">Đang tải…</p>';
+    xrTai();
+    XR.hen = setInterval(() => { if (!XR.tam) xrTai(); }, 60000);   // tự làm mới mỗi phút (lễ tân nhập xe mới), trừ lúc đang ghi ra tạm
+    $('xr-bien').focus();
+  } else if (man === 'bc') {
     $('bc-ve').hidden = META.vai === 'baocao' || NHUNG;
     if (!$('bc-ngay').value) $('bc-ngay').value = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
     bcTai();
@@ -623,7 +670,7 @@ function hien(man) {
     $('cn').textContent = META.chi_nhanh;
     DM = undefined;
     $('cap-nhat').innerHTML = 'Dữ liệu lệnh đến ' + META.du_lieu_den + ' · <a href="#" id="xem-dm">Danh mục GTGT</a>'
-      + ((META.xemBc || []).length || (META.xemLs || []).length || (META.xemNb || []).length || (META.xemDv || []).length ? ' · <a href="#" id="xem-bc">Tổng hợp</a>' : '');
+      + ((META.xemXr || []).length || (META.xemBc || []).length || (META.xemLs || []).length || (META.xemNb || []).length || (META.xemDv || []).length ? ' · <a href="#" id="xem-bc">Tổng hợp</a>' : '');
     if ($('xem-bc')) $('xem-bc').onclick = e => { e.preventDefault(); hien('bc'); };
     // Danh mục GTGT thay chỗ kết quả tra, chữ đổi thành "Quay lại"; bấm lần nữa vẽ lại xe đang xem (hoặc trang trống)
     $('xem-dm').onclick = e => {
@@ -1175,6 +1222,147 @@ document.addEventListener('change', async e => {
   const ds = await ltGoi('ltNhan', s.dataset.ltId, s.value);
   if (ds) { LT.ds = ds; veLt(); } else s.disabled = false;
 });
+// ---------- Bảo vệ: Xe ra cổng (NT, tài khoản BAOVE, điện thoại; người dùng chốt 11/12/2026) ----------
+// Thu ngân lập phiếu ra cổng; bảo vệ thu phiếu, bấm "Ra" ở xe trong danh sách hoặc nhập biển số. Ra tạm (chạy thử…) ghi lý do, người
+// đưa ra; xe về bấm "Vào lại". Giờ ra lấy theo máy chủ lúc bấm. Bấm nhầm: Hủy trong XR_HUY_PHUT phút (Code.gs)
+const XR = { d: null, hen: null, tam: null, bao: '' };
+// Sắp theo dãy số sau mã tỉnh và seri: 79A-01234 → 1234 (người dùng chốt 11/12/2026); số khung, biển lạ xếp cuối
+const soBien = b => { const m = /^\d{2}[A-Z]{1,2}(\d{4,5})$/.exec(gonBien(b)); return m ? +m[1] : Infinity; };
+// "79A-15800": phần mã tỉnh, seri nhạt, dãy số đậm để bảo vệ dò nhanh
+const bienXr = b => { const m = /^(\d{2}[A-Z]{1,2}-?)(\d{4,5})$/.exec(b); return m ? '<span class="tinh">' + esc(m[1]) + '</span>' + esc(m[2]) : esc(b); };
+const ngayNgan = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
+const phutXr = p => p >= 60 ? Math.floor(p / 60) + ' giờ' + (p % 60 ? ' ' + (p % 60) + ' phút' : '') : p + ' phút';
+
+async function xrGoi(ham, ...thamSo) {
+  $('xr-loi').textContent = '';
+  try { return await goi(ham, PHIEN.token, ...thamSo); }
+  catch (e) {
+    if (e.message.includes('HET_PHIEN')) hetPhien(); else $('xr-loi').textContent = e.message;
+    return null;
+  }
+}
+async function xrTai() { const d = await xrGoi('xrDanhSach'); if (d) { XR.d = d; veXr(); } }
+const xrKhop = () => { const q = gonBien($('xr-bien').value); return q ? XR.d.xe.filter(x => gonBien(x.b).includes(q)) : XR.d.xe; };
+
+/** Nút Ra cổng / Ra tạm ở ô nhập: khớp đúng 1 xe trong danh sách thì dùng xe đó, không khớp thì ghi như nhập tay. */
+function xrNhap(loai) {
+  const q = gonBien($('xr-bien').value);
+  if (!q) { $('xr-loi').textContent = 'Nhập biển số, hoặc bấm Ra ở xe trong danh sách.'; return; }
+  const khop = xrKhop(), dung = khop.find(x => gonBien(x.b) === q) || (khop.length === 1 ? khop[0] : null);
+  if (!dung && khop.length > 1) { $('xr-loi').textContent = 'Có ' + khop.length + ' xe khớp, bấm Ra ở đúng xe trong danh sách bên dưới.'; return; }
+  xrChon(loai, dung ? { b: dung.b, m: dung.m, nguon: 'ds' } : { b: $('xr-bien').value.trim().toUpperCase(), m: '', nguon: 'tay' });
+}
+function xrChon(loai, x) {
+  if (loai === 'tam') { XR.tam = Object.assign({ lyDo: '' }, x); veFormTam(); $('xr-nguoi').focus(); return; }
+  xrGui(x, 'ra', '', '');
+}
+async function xrGui(x, loai, lyDo, nguoi) {
+  document.querySelectorAll('#man-xr button').forEach(b => b.disabled = true);
+  const d = await xrGoi('xrRa', x.b, loai, lyDo, nguoi, x.m, x.nguon);
+  document.querySelectorAll('#man-xr button').forEach(b => b.disabled = false);
+  if (!d) return;
+  const r = d.daRa[0];
+  XR.d = d; XR.tam = null; $('xr-bien').value = '';
+  XR.bao = r ? (loai === 'tam' ? 'Đã ghi ra tạm ' : 'Đã ghi ra cổng ') + r.b + ' lúc ' + r.gio + '.' : '';
+  veFormTam(); veXr();
+}
+function veFormTam() {
+  const t = XR.tam;
+  if (!t) { $('xr-form').innerHTML = ''; return; }
+  $('xr-form').innerHTML = '<div class="xr-form"><div>Ra tạm <b>' + esc(t.b) + '</b>. Chọn lý do:</div>'
+    + '<div class="loc xr-ly-do">' + XR.d.lyDo.map(l => '<button data-xr-ly="' + esc(l) + '" class="' + (l === t.lyDo ? 'on' : '') + '">' + esc(l) + '</button>').join('') + '</div>'
+    + '<input id="xr-nguoi" placeholder="Người đưa xe ra (tên, bộ phận)" value="' + esc(t.nguoi || '') + '">'
+    + '<div class="xr-nut"><button class="btn btn-primary" id="xr-tam-ok">Ghi ra tạm</button><button class="btn" id="xr-tam-huy">Thôi</button></div></div>';
+  $('xr-nguoi').oninput = e => { t.nguoi = e.target.value; };
+  $('xr-tam-ok').onclick = () => {
+    if (!t.lyDo) { $('xr-loi').textContent = 'Chọn lý do ra tạm.'; return; }
+    if (!String(t.nguoi || '').trim()) { $('xr-loi').textContent = 'Ghi tên người đưa xe ra.'; return; }
+    xrGui(t, 'tam', t.lyDo, t.nguoi);
+  };
+  $('xr-tam-huy').onclick = () => { XR.tam = null; veFormTam(); };
+}
+
+function veXr() {
+  const d = XR.d, tamQua = d.tamGio * 60;
+  $('xr-bao').textContent = XR.bao;
+  const ds = xrKhop().slice().sort((a, b) => soBien(a.b) - soBien(b.b) || (a.b < b.b ? -1 : 1));
+  const tam = d.tam.length ? '<div class="xr-nhom">Đang ra tạm (' + d.tam.length + ')</div><div class="lt-ds">' + d.tam.map(r =>
+    '<div class="xr-h"><div class="xe-lt"><div class="bien">' + bienXr(r.b) + '</div><div class="phu so-lieu">Ra '
+    + (r.ngay !== d.nay ? ngayNgan(r.ngay) + ' ' : '') + esc(r.gio)
+    + (r.phut > tamQua ? ' · <span class="t-do">đã đi ' + phutXr(r.phut) + '</span>' : '') + ' · ' + esc(r.lyDo) + ' · ' + esc(r.nguoi) + '</div></div>'
+    + '<button class="btn" data-xr-vao="' + esc(r.id) + '">Vào lại</button></div>').join('') + '</div>' : '';
+  const q = $('xr-bien').value.trim();
+  const trong = '<div class="xr-nhom">Xe trong xưởng (' + (q ? ds.length + '/' : '') + d.xe.length + ')</div>'
+    + (ds.length ? '<div class="lt-ds">' + ds.map(x => '<div class="xr-h"><div class="xe-lt"><div class="bien">' + bienXr(x.b) + '</div>'
+      + '<div class="phu so-lieu">' + esc((MODEL[(x.m || '').toLowerCase().replace(/\s+/g, '')] || [chuanModel(x.m)])[0] || '')
+      + (x.m ? ' · ' : '') + 'vào ' + (x.gio ? esc(x.gio) : ngayNgan(x.vao)) + '</div></div>'
+      + '<button class="btn" data-xr-tam="' + esc(x.b) + '">Tạm</button><button class="btn btn-primary" data-xr-ra="' + esc(x.b) + '">Ra</button></div>').join('') + '</div>'
+      : '<p class="mo">' + (q ? 'Không có xe khớp trong danh sách. Nhập đủ biển số rồi bấm Ra cổng (nhập tay).' : 'Không có xe trong danh sách.') + '</p>');
+  const da = d.daRa.length ? '<details class="xr-da"' + (XR.moDa ? ' open' : '') + '><summary>Đã ra hôm nay (' + d.daRa.length + ')</summary><div class="lt-ds">'
+    + d.daRa.map(r => '<div class="xr-h"><div class="xe-lt"><div class="bien">' + bienXr(r.b) + ' '
+      + (r.loai === 'Ra tạm' ? tag(r.vaoLai ? 'Ra tạm, đã về ' + esc(r.vaoLai.slice(11)) : 'Ra tạm', 'cam') : '') + '</div>'
+      + '<div class="phu so-lieu">' + esc(r.gio) + (r.nguon === 'Nhập tay' ? ' · nhập tay' : '') + '</div></div>'
+      + (r.huy ? '<button class="btn" data-xr-huy="' + esc(r.id) + '">Hủy</button>' : '<span></span>') + '</div>').join('') + '</div></details>' : '';
+  $('xr-nd').innerHTML = tam + trong + da
+    + '<div class="chu-thich">Danh sách gồm xe lễ tân nhập hôm nay và lệnh DMS chưa giao xe ' + (d.xeNgay ? d.xeNgay + ' ngày gần nhất' : '')
+    + (d.dmsCapNhat ? ' (DMS cập nhật ' + ngayNgan(d.dmsCapNhat) + ' ' + d.dmsCapNhat.slice(11) + ')' : '') + '. Xe không có trong danh sách: nhập đủ biển số rồi bấm Ra cổng.</div>';
+}
+
+$('xr-bien').oninput = () => { XR.bao = ''; if (XR.d) veXr(); };
+$('xr-bien').onkeydown = e => { if (e.key === 'Enter') xrNhap('ra'); };
+$('xr-ra').onclick = () => xrNhap('ra');
+$('xr-tam').onclick = () => xrNhap('tam');
+$('man-xr').onclick = async e => {
+  const t = e.target;
+  const tim = b => XR.d.xe.find(x => x.b === b);
+  if (t.closest('[data-xr-ra]')) { const x = tim(t.closest('[data-xr-ra]').dataset.xrRa); if (x) xrChon('ra', { b: x.b, m: x.m, nguon: 'ds' }); }
+  else if (t.closest('[data-xr-tam]')) { const x = tim(t.closest('[data-xr-tam]').dataset.xrTam); if (x) xrChon('tam', { b: x.b, m: x.m, nguon: 'ds' }); }
+  else if (t.closest('[data-xr-ly]')) { XR.tam.lyDo = t.closest('[data-xr-ly]').dataset.xrLy; veFormTam(); }
+  else if (t.closest('[data-xr-vao]')) { const d = await xrGoi('xrVaoLai', t.closest('[data-xr-vao]').dataset.xrVao); if (d) { XR.d = d; XR.bao = ''; veXr(); } }
+  else if (t.closest('[data-xr-huy]') && confirm('Hủy lần ghi xe ra này (bấm nhầm)?')) {
+    const d = await xrGoi('xrHuy', t.closest('[data-xr-huy]').dataset.xrHuy); if (d) { XR.d = d; XR.bao = ''; veXr(); }
+  }
+  else if (t.closest('.xr-da summary')) XR.moDa = !t.closest('details').open;
+};
+
+/** Đối chiếu xe ra cổng cho Kế toán (Tổng hợp → Xe ra cổng, tài khoản ADMIN). */
+function veBcXr(d) {
+  veCnBc(d);
+  const t = d.nay, dem = k => t.cong.filter(r => r.dc.kq === k).length;
+  const o = (nhan, so, lop) => '<div><div class="nhan">' + nhan + '</div><div class="so' + (lop ? ' ' + lop : '') + '">' + so + '</div></div>';
+  const bang = (dau, hang, phai, gioi, trong) => bangBc(['STT'].concat(dau), hang.map((h, i) => [i + 1].concat(h)), [0].concat(phai.map(i => i + 1)), gioi, trong || 'Không có.');
+  let stt = 0;
+  const the = (tieuDe, noiDung, ghi) => '<div class="card"><h2 class="card-title">' + (++stt) + '. ' + tieuDe + '</h2>' + (ghi ? '<div class="bc-chu">' + ghi + '</div>' : '') + noiDung + '</div>';
+  const KQ = { du: ['Đủ điều kiện', 'xanh'], sau: ['Thanh toán sau khi ra', 'cam'], chua: ['Chưa thấy thanh toán', 'do'], cho: ['Chờ dữ liệu DMS', ''] };
+  const dc = r => { const k = KQ[r.dc.kq]; return tag(k[0], k[1]) + (r.dc.tt ? ' <span class="mo">TT ' + ngayNgan(r.dc.tt) + '</span>' : '')
+    + (r.dc.kq === 'chua' && r.dc.ttDms ? ' <span class="mo">DMS: ' + esc(r.dc.ttDms) + '</span>' : ''); };
+  const lenh = r => r.dc.ro ? esc(r.dc.ro) + (r.dc.pl ? ' <span class="mo">' + esc(r.dc.pl) + '</span>' : '') : '<span class="dash">–</span>';
+  // Xe chưa đủ điều kiện lên đầu để Kế toán xử lý trước
+  const thu = { chua: 0, sau: 1, cho: 2, du: 3 };
+  const cong = t.cong.slice().sort((a, b) => thu[a.dc.kq] - thu[b.dc.kq] || (a.gio < b.gio ? -1 : 1));
+  const chuaDu = d.den && d.ngay >= d.den;
+  const thieu = t.thieu;
+  $('bc-nd').innerHTML = '<div class="bc-so">' + o('Xe ra cổng', t.cong.length) + o('Đủ điều kiện', dem('du'))
+    + o('Chưa thấy thanh toán', dem('chua'), dem('chua') ? 'do' : '') + o('Thanh toán sau khi ra', dem('sau'))
+    + o('Ra tạm', t.tam.length + (t.tam.some(r => r.qua) ? ' · ' + t.tam.filter(r => r.qua).length + ' quá ' + d.tamGio + 'h' : ''), t.tam.some(r => r.qua) ? 'do' : '')
+    + o('Đã giao xe, chưa ghi ra', thieu === null ? '–' : thieu.length, thieu && thieu.length ? 'do' : '') + '</div>'
+    + '<div class="bc-chu">Đối chiếu với lệnh đã thanh toán trong file Doanh thu DMS (dữ liệu đến ' + ngayVN(d.den) + ', cập nhật ' + esc(d.capNhat.slice(11)) + ' ' + ngayVN(d.capNhat.slice(0, 10))
+    + '). Đủ điều kiện: có lệnh thanh toán trong ' + d.ttNgay + ' ngày tới ngày ra.' + (chuaDu ? ' <b>Ngày này chưa có dữ liệu DMS đầy đủ</b> (có sau lần cập nhật 17h45 hôm sau).' : '') + '</div>'
+    + (d.dangTam.length ? the('Xe đang ra tạm chưa về', bang(['Ngày', 'Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Đã đi'],
+      d.dangTam.map(r => [ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)]), [])) : '')
+    + the('Xe ra cổng ngày ' + ngayVN(d.ngay), bang(['Giờ', 'Biển số', 'Model', 'Đối chiếu', 'Lệnh', 'Nguồn'],
+      cong.map(r => [esc(r.gio), esc(r.b), esc(r.m), dc(r), lenh(r), esc(r.nguon)]), [], 20, 'Không có xe ra cổng.'))
+    + the('Ra tạm ngày ' + ngayVN(d.ngay), bang(['Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Vào lại', 'Thời gian'],
+      t.tam.map(r => [esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.vaoLai ? esc(r.vaoLai.slice(11)) + (r.vaoLai.slice(0, 10) !== r.ngay ? ' ' + ngayNgan(r.vaoLai) : '') : '<span class="t-do">chưa về</span>',
+        r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)]), [], 0, 'Không có xe ra tạm.'))
+    + the('DMS đã giao xe, bảo vệ chưa ghi ra cổng', thieu === null ? '<p class="mo">' + (d.batDau && d.ngay < d.batDau ? 'Trước ngày bắt đầu ghi xe ra (' + ngayVN(d.batDau) + ').' : 'Chưa có dữ liệu DMS đầy đủ của ngày này.') + '</p>'
+      : bang(['Biển số', 'Vào', 'Thanh toán', 'Lệnh'], thieu.map(x => [esc(x.b), ngayNgan(x.vao), ngayNgan(x.tt), esc(x.lenh.join(', '))]), [], 0, 'Không có.'),
+      'Lệnh thanh toán trong ngày, DMS ghi "Đã giao xe", không có lần ra cổng từ ngày vào tới 3 ngày sau thanh toán.')
+    + the('30 ngày gần nhất', bang(['Ngày', 'Ra cổng', 'Đủ ĐK', 'Chưa TT', 'TT sau', 'Chờ DMS', 'Ra tạm', 'Tạm quá giờ', 'Chưa ghi ra'],
+      d.xuHuong.slice().reverse().map(x => [ngayVN(x.ngay).slice(0, 5), x.ra, x.du, x.chua ? '<span class="t-do">' + x.chua + '</span>' : 0, x.sau, x.cho, x.tam,
+        x.tamQua ? '<span class="t-do">' + x.tamQua + '</span>' : 0, x.thieu === null ? '–' : x.thieu ? '<span class="t-do">' + x.thieu + '</span>' : 0]), [1, 2, 3, 4, 5, 6, 7, 8], 10, 'Chưa có dữ liệu.'));
+}
+
 // ---------- Tổng hợp: Lễ tân DV | Công việc cần làm sớm ----------
 const BC = { cn: null, muc: null };
 // ?nhung=tonghop: nhúng vào tab 3 trang báo cáo BH (người dùng chốt 28/11/2026) — vào thẳng Tổng hợp, ẩn thanh trên và nút Quay lại
@@ -1903,20 +2091,21 @@ async function bcTai() {
   const luot = ++BC_LUOT;
   // nhóm mục (đánh số theo thứ tự hiện) tách khỏi nhóm chi nhánh (người dùng chốt 27/11/2026)
   // Nhắc bảo dưỡng nằm trong 1. Tổng hợp: vào bằng ô KPI "Nhắc bảo dưỡng tuần" (người dùng chốt 28/11/2026)
-  const muc = [['dv', 'Tổng hợp', META.xemDv], ['lt', 'Tiếp nhận', META.xemBc], ['ls', 'Công việc cần làm sớm', META.xemLs]]
+  const muc = [['dv', 'Tổng hợp', META.xemDv], ['lt', 'Tiếp nhận', META.xemBc], ['ls', 'Công việc cần làm sớm', META.xemLs], ['xr', 'Xe ra cổng', META.xemXr]]
     .filter(m => (m[2] || []).length && (!NHUNG || m[0] === 'dv')).map((m, i) => [m[0], (i + 1) + '. ' + m[1], m[2]]);   // nhúng BH: chỉ Tổng hợp
   if (!(BC.muc === 'nb' && (META.xemNb || []).length) && !muc.some(m => m[0] === BC.muc)) BC.muc = (muc[0] || ['lt'])[0];
   const mucSang = BC.muc === 'nb' ? 'dv' : BC.muc;
   $('bc-muc').innerHTML = NHUNG ? '' : muc.length > 1 ? muc
     .map(([m, t]) => '<button data-muc="' + m + '" class="' + (m === mucSang ? 'on' : '') + '">' + t + '</button>').join('') : '';
-  $('bc-ngay').hidden = BC.muc !== 'lt';
+  $('bc-ngay').hidden = BC.muc !== 'lt' && BC.muc !== 'xr';
   $('bc-loi').textContent = '';
   // đang xem mục này: làm mờ trang cũ trong lúc tải (không xóa → không nháy, không nhảy vị trí); mục khác thì "Đang tải…"
   const nd = $('bc-nd'), cungMuc = nd.dataset.dangXem === BC.muc;
   if (cungMuc) { nd.style.minHeight = nd.offsetHeight + 'px'; nd.classList.add('dang-tai'); } else nd.innerHTML = '<p class="mo">Đang tải…</p>';
   nd.dataset.dangXem = BC.muc;   // không dùng data-muc: bấm trong trang sẽ bị hiểu là chuyển mục (lỗi lọc 01/12/2026)
   try {
-    if (BC.muc === 'ls') veBcLs(await goi('bcLamSom', PHIEN.token, BC.cn));
+    if (BC.muc === 'xr') veBcXr(await goi('bcXeRa', PHIEN.token, $('bc-ngay').value, BC.cn));
+    else if (BC.muc === 'ls') veBcLs(await goi('bcLamSom', PHIEN.token, BC.cn));
     else if (BC.muc === 'nb') await bcNb();
     else if (BC.muc === 'dv') {
       const cacDv = (META.xemDv || []).concat(META.xemNbTong ? ['ALL'] : []);   // "Toàn hệ thống" cuối (ADMIN, CSKH, GĐDV, quản lý)
