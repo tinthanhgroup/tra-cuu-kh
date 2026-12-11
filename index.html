@@ -672,7 +672,7 @@ function hien(man) {
     $('cn').textContent = META.chi_nhanh;
     DM = undefined;
     $('cap-nhat').innerHTML = 'Dữ liệu lệnh đến ' + META.du_lieu_den + ' · <a href="#" id="xem-dm">Danh mục GTGT</a>'
-      + ((META.xemXr || []).length || (META.xemBc || []).length || (META.xemLs || []).length || (META.xemNb || []).length || (META.xemDv || []).length ? ' · <a href="#" id="xem-bc">Tổng hợp</a>' : '');
+      + (META.xemDn || (META.xemXr || []).length || (META.xemBc || []).length || (META.xemLs || []).length || (META.xemNb || []).length || (META.xemDv || []).length ? ' · <a href="#" id="xem-bc">Tổng hợp</a>' : '');
     if ($('xem-bc')) $('xem-bc').onclick = e => { e.preventDefault(); hien('bc'); };
     // Danh mục GTGT thay chỗ kết quả tra, chữ đổi thành "Quay lại"; bấm lần nữa vẽ lại xe đang xem (hoặc trang trống)
     $('xem-dm').onclick = e => {
@@ -1374,6 +1374,31 @@ function veBcXr(d) {
     + the('30 ngày gần nhất', bang(['Ngày', 'Ra cổng', 'Đủ ĐK', 'Chưa TT', 'TT sau', 'Chờ DMS', 'Ra tạm', 'Tạm quá giờ', 'Chưa ghi ra'],
       d.xuHuong.slice().reverse().map(x => [ngayVN(x.ngay).slice(0, 5), x.ra, x.du, x.chua ? '<span class="t-do">' + x.chua + '</span>' : 0, x.sau, x.cho, x.tam,
         x.tamQua ? '<span class="t-do">' + x.tamQua + '</span>' : 0, x.thieu === null ? '–' : x.thieu ? '<span class="t-do">' + x.thieu + '</span>' : 0]), [1, 2, 3, 4, 5, 6, 7, 8], 10, 'Chưa có dữ liệu.'));
+}
+
+/** Báo cáo Đăng nhập (ADMIN, người dùng chốt 12/12/2026): CVDV có dùng trang không — ngày dùng, số xe tra, dùng gần nhất. */
+function veBcDn(d) {
+  veCnBc(d);
+  const o = (nhan, so, lop) => '<div><div class="nhan">' + nhan + '</div><div class="so' + (lop ? ' ' + lop : '') + '">' + so + '</div></div>';
+  const bang = (dau, hang, phai, gioi, trong) => bangBc(['STT'].concat(dau), hang.map((h, i) => [i + 1].concat(h)), [0].concat(phai.map(i => i + 1)), gioi, trong || 'Không có.');
+  let stt = 0;
+  const the = (tieuDe, noiDung, ghi) => '<div class="card"><h2 class="card-title">' + (++stt) + '. ' + tieuDe + '</h2>' + (ghi ? '<div class="bc-chu">' + ghi + '</div>' : '') + noiDung + '</div>';
+  const cv = d.tk.filter(t => t.nhom === 'CVDV');
+  const homNay = cv.filter(t => t.cuoi.slice(0, 10) === d.nay).length, tuan = cv.filter(t => t.ngay7 > 0).length;
+  const chua = cv.filter(t => !t.ngay7);
+  const gan = s => !s ? '<span class="t-do">không dùng 30 ngày</span>' : s.slice(0, 10) === d.nay ? 'hôm nay ' + s.slice(11) : ngayNgan(s) + ' ' + s.slice(11);
+  const tra7 = cv.reduce((s, t) => s + t.tra7, 0), traNay = (d.ngay.find(x => x.ngay === d.nay) || {}).tra || 0;
+  $('bc-nd').innerHTML = '<div class="bc-so">' + o('CVDV dùng hôm nay', homNay + '/' + d.soCvdv) + o('CVDV dùng trong 7 ngày', tuan + '/' + d.soCvdv)
+    + o('Chưa dùng 7 ngày', chua.length, chua.length ? 'do' : '') + o('Xe tra hôm nay', traNay) + o('Xe CVDV tra 7 ngày', tra7)
+    + o('Nhập sai mật khẩu (30 ngày)', d.tk.reduce((s, t) => s + t.sai, 0)) + '</div>'
+    + '<div class="bc-chu">Ngày dùng: có đăng nhập hoặc mở trang trong ngày (đăng nhập giữ 30 ngày nên không phải nhập mật khẩu hằng ngày). '
+    + (d.batDau ? 'Lượt mở trang, tra xe ghi từ ' + ngayVN(d.batDau) + '; trước đó chỉ có nhật ký đăng nhập.' : 'Chưa có lượt mở trang, tra xe nào được ghi (bắt đầu ghi sau khi cập nhật máy chủ).') + '</div>'
+    + (chua.length ? the('CVDV chưa dùng trong 7 ngày', bang(['CVDV', 'Chi nhánh', 'Dùng gần nhất'], chua.map(t => [esc(t.ma), esc(t.cn), gan(t.cuoi)]), [])) : '')
+    + the('Theo tài khoản (30 ngày)', bang(['Tài khoản', 'Nhóm', 'Chi nhánh', 'Ngày dùng 7 ngày', 'Ngày dùng 30 ngày', 'Xe tra 7 ngày', 'Xe tra 30 ngày', 'Dùng gần nhất', 'Nhập sai'],
+      d.tk.map(t => [esc(t.ma), esc(t.nhom), esc(t.cn), t.ngay7, t.ngay, t.tra7, t.tra, gan(t.cuoi), t.sai ? '<span class="t-do">' + t.sai + '</span>' : 0]), [3, 4, 5, 6, 8]),
+      'Xe tra chỉ tính tài khoản dùng trang tra cứu (CVDV, CSKH, quản lý, ADMIN).')
+    + the('30 ngày gần nhất', bang(['Ngày', 'Tài khoản dùng', 'CVDV dùng', 'Xe tra'], d.ngay.slice().reverse().map(x => [ngayVN(x.ngay).slice(0, 5), x.tk, x.cvdv + '/' + d.soCvdv, x.tra]), [1, 2, 3], 10, 'Chưa có dữ liệu.'))
+    + (d.maLa.length ? the('Mã đăng nhập không có tài khoản (30 ngày)', bang(['Mã đã gõ', 'Số lần'], d.maLa.map(x => [esc(x.ma), x.lan]), [1]), 'Thường là gõ sai mã (họ tên đầy đủ, email): hướng dẫn lại mã đăng nhập.') : '');
 }
 
 // ---------- Tổng hợp: Lễ tân DV | Công việc cần làm sớm ----------
@@ -2104,7 +2129,7 @@ async function bcTai() {
   const luot = ++BC_LUOT;
   // nhóm mục (đánh số theo thứ tự hiện) tách khỏi nhóm chi nhánh (người dùng chốt 27/11/2026)
   // Nhắc bảo dưỡng nằm trong 1. Tổng hợp: vào bằng ô KPI "Nhắc bảo dưỡng tuần" (người dùng chốt 28/11/2026)
-  const muc = [['dv', 'Tổng hợp', META.xemDv], ['lt', 'Tiếp nhận', META.xemBc], ['ls', 'Công việc cần làm sớm', META.xemLs], ['xr', 'Xe ra cổng', META.xemXr]]
+  const muc = [['dv', 'Tổng hợp', META.xemDv], ['lt', 'Tiếp nhận', META.xemBc], ['ls', 'Công việc cần làm sớm', META.xemLs], ['xr', 'Xe ra cổng', META.xemXr], ['dn', 'Đăng nhập', META.xemDn ? ['ALL'] : []]]
     .filter(m => (m[2] || []).length && (!NHUNG || m[0] === 'dv')).map((m, i) => [m[0], (i + 1) + '. ' + m[1], m[2]]);   // nhúng BH: chỉ Tổng hợp
   if (!(BC.muc === 'nb' && (META.xemNb || []).length) && !muc.some(m => m[0] === BC.muc)) BC.muc = (muc[0] || ['lt'])[0];
   const mucSang = BC.muc === 'nb' ? 'dv' : BC.muc;
@@ -2117,7 +2142,8 @@ async function bcTai() {
   if (cungMuc) { nd.style.minHeight = nd.offsetHeight + 'px'; nd.classList.add('dang-tai'); } else nd.innerHTML = '<p class="mo">Đang tải…</p>';
   nd.dataset.dangXem = BC.muc;   // không dùng data-muc: bấm trong trang sẽ bị hiểu là chuyển mục (lỗi lọc 01/12/2026)
   try {
-    if (BC.muc === 'xr') veBcXr(await goi('bcXeRa', PHIEN.token, $('bc-ngay').value, BC.cn));
+    if (BC.muc === 'dn') veBcDn(await goi('bcDangNhap', PHIEN.token));
+    else if (BC.muc === 'xr') veBcXr(await goi('bcXeRa', PHIEN.token, $('bc-ngay').value, BC.cn));
     else if (BC.muc === 'ls') veBcLs(await goi('bcLamSom', PHIEN.token, BC.cn));
     else if (BC.muc === 'nb') await bcNb();
     else if (BC.muc === 'dv') {
