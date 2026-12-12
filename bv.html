@@ -180,21 +180,31 @@ async function xeVao(bien, nguon) {
   khoa(true); const d = await goiP('cxVao', bien, '', nguon || 'tay'); khoa(false);
   dat(d, d && !d.goiY ? 'Đã ghi xe vào ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + '.' : '');
 }
+// Nút Xe ra / Ra tạm (người dùng chốt 12/12/2026): chọn luôn xe đang trong xưởng — đúng biển, hoặc chỉ 1 xe khớp số đã gõ.
+// Trả xe | false (không có trong xưởng: hỏi ghi nhập tay) | null (chưa gõ, hoặc nhiều xe khớp: bấm ở danh sách)
+function chonRa(nut) {
+  if (rong()) { $('loi').textContent = 'Bấm ' + nut + ' ở xe cần ra trong danh sách bên dưới, hoặc gõ vài số để lọc.'; $('nd').scrollIntoView({ behavior: 'smooth' }); return null; }
+  const ds = khop().filter(x => !x.tam), c = xeChon() || (ds.length === 1 ? ds[0] : null);
+  if (c) return c;
+  if (ds.length > 1) { $('loi').textContent = 'Có ' + ds.length + ' xe khớp, bấm ' + nut + ' ở đúng xe bên dưới.'; return null; }
+  return false;
+}
 async function xeRa(x) {
   const b = x ? x.b : $('bien').value.trim().toUpperCase();
-  if (!x && rong()) { $('loi').textContent = 'Nhập biển số hoặc bấm Ra ở xe trong danh sách.'; return; }
   if (!x) {
-    const c = xeChon(), gan = khop().length;
+    const c = chonRa('Ra');
+    if (c === null) return;
     if (c) x = c;
-    else if (!confirm('Xe ' + b + ' không có trong danh sách xe trong xưởng (chưa ghi vào)' + (gan ? '; có ' + gan + ' xe gần giống bên dưới' : '') + '. Vẫn ghi xe ra ' + b + '?')) return;
+    else if (!confirm('Xe ' + b + ' không có trong xưởng (chưa ghi vào). Vẫn ghi xe ra ' + b + '?')) return;
   }
   khoa(true); const d = await goiP('xrRa', x ? x.b : b, 'ra', '', '', '', x ? 'ds' : 'tay'); khoa(false);
   dat(d, d ? 'Đã ghi xe ra ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + '.' : '');
 }
 function moTam(x) {
   if (!x) {
-    if (rong()) { $('loi').textContent = 'Nhập biển số hoặc bấm Tạm ở xe trong danh sách.'; return; }
-    x = xeChon() || { b: $('bien').value.trim().toUpperCase() };
+    const c = chonRa('Tạm');
+    if (c === null) return;
+    x = c || { b: $('bien').value.trim().toUpperCase() };
   }
   S.form = { b: x.b, lyDo: '', nguoi: '' }; veForm(); $('nguoi').focus();
 }
