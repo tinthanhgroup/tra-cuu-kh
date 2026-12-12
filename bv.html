@@ -81,8 +81,8 @@
 
   <section id="man" hidden>
     <div class="thanh"><div class="card">
+      <div class="chip" id="dau" style="margin:0 0 8px"></div>
       <input id="bien" placeholder="Biển số (gõ vài số để tìm)" autocapitalize="characters" autocomplete="off">
-      <div class="chip" id="nhom-vao"></div>
       <div class="nut3"><button class="btn chinh" id="b-vao">Xe vào</button><button class="btn chinh" id="b-ra">Xe ra</button><button class="btn" id="b-tam">Ra tạm</button></div>
       <div id="kk"></div>
       <div id="form"></div>
@@ -112,7 +112,19 @@ const tenModel = m => m ? MODEL[m.toLowerCase().replace(/\s+/g, '')] || m.replac
 const MOC = [['nay', 'Hôm nay', 0], ['3', '3 ngày', 3], ['7', '7 ngày', 7], ['tat', 'Tất cả', null]];
 
 let PHIEN = null;
-const S = { d: null, nhom: 'Dịch vụ', form: null, moc: 'tat', hen: null, goiY: [] };
+const S = { d: null, form: null, moc: 'tat', hen: null, goiY: [], dau: '79A-' };
+// Đầu biển chờ sẵn (người dùng chốt 12/12/2026; 79A 73%, 85A 8%, 79H 5% xe vào xưởng NT): bàn phím số, chỉ gõ dãy số.
+// Khác: ô trống, bàn phím chữ — biển tỉnh khác, hoặc xe mới gõ 6 số cuối số khung (máy chủ tự xếp "Xe mới")
+const DAU = ['79A-', '85A-', '79H-', 'Khác'];
+function datDau(dau) {
+  S.dau = dau; const o = $('bien');
+  o.value = dau === 'Khác' ? '' : dau;
+  o.inputMode = dau === 'Khác' ? 'text' : 'numeric';
+  o.placeholder = dau === 'Khác' ? 'Biển tỉnh khác, hoặc 6 số cuối số khung xe mới' : 'Biển số';
+  $('dau').innerHTML = DAU.map(x => '<button data-dau="' + x + '" class="' + (x === dau ? 'on' : '') + '">' + x + '</button>').join('');
+}
+// Ô nhập chỉ có đầu biển (chưa gõ số) = trống
+const rong = () => { const g = gon($('bien').value); return !g || (S.dau !== 'Khác' && g === gon(S.dau)); };
 try { S.moc = MOC.some(m => m[0] === localStorage.getItem('bv_moc')) ? localStorage.getItem('bv_moc') : 'tat'; } catch (e) {}
 
 function goi(ham, ...thamSo) {
@@ -146,42 +158,42 @@ async function dangNhap() {
 function thoat() { PHIEN = null; try { localStorage.removeItem(KHOA); } catch (e) {} hien('dn'); }
 
 async function tai() { const d = await goiP('xrDanhSach'); if (d) { S.d = d; ve(); } }
-const dat = (d, bao) => { if (!d) return; if (d.goiY) { S.goiY = d.goiY; veGoiY(); return; } S.d = d; S.form = null; S.goiY = []; $('bien').value = ''; $('bao').textContent = bao || ''; S.nhom = 'Dịch vụ'; ve(); };
+const dat = (d, bao) => { if (!d) return; if (d.goiY) { S.goiY = d.goiY; veGoiY(); return; } S.d = d; S.form = null; S.goiY = []; datDau('79A-'); $('bao').textContent = bao || ''; ve(); };
 const khoa = on => document.querySelectorAll('#man button').forEach(b => b.disabled = on);
 
 // Xe trong xưởng khớp ô nhập (gõ vài số); không gõ thì lọc theo mốc ngày vào
 function khop() {
-  const q = gon($('bien').value), m = MOC.find(x => x[0] === S.moc);
-  if (q) return S.d.xe.filter(x => gon(x.b).includes(q));
+  const q = gon($('bien').value), m = MOC.find(x => x[0] === S.moc), dau = gon(S.dau);
+  // Giữ đầu biển chờ sẵn thì tìm theo dãy số trên mọi biển (79A-158 thấy cả 85A-11580)
+  if (!rong() && S.dau !== 'Khác' && q.startsWith(dau)) { const so = q.slice(dau.length); return S.d.xe.filter(x => { const k = /^\d{2}[A-Z]{1,2}(\d{4,5})$/.exec(gon(x.b)); return (k ? k[1] : gon(x.b)).includes(so); }); }
+  if (!rong()) return S.d.xe.filter(x => gon(x.b).includes(q));
   return S.d.xe.filter(x => m[2] === null || (x.ngay != null && x.ngay <= m[2]) || (m[2] === 0 && x.vao && x.vao.slice(0, 10) === S.d.nay));
 }
 function xeChon() {
-  const q = gon($('bien').value), ds = S.d.xe.filter(x => gon(x.b).includes(q));
-  return ds.find(x => gon(x.b) === q) || (ds.length === 1 ? ds[0] : null);
+  const q = gon($('bien').value);
+  return rong() ? null : S.d.xe.find(x => gon(x.b) === q) || null;
 }
 
 async function xeVao(bien, nguon) {
+  if (!bien && rong()) { $('loi').textContent = 'Nhập biển số xe vào.'; return; }
   bien = bien || $('bien').value;
-  if (!gon(bien)) { $('loi').textContent = 'Nhập biển số xe vào.'; return; }
-  khoa(true); const d = await goiP('cxVao', bien, S.nhom, nguon || 'tay'); khoa(false);
+  khoa(true); const d = await goiP('cxVao', bien, '', nguon || 'tay'); khoa(false);
   dat(d, d && !d.goiY ? 'Đã ghi xe vào ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + '.' : '');
 }
 async function xeRa(x) {
-  const b = x ? x.b : $('bien').value;
-  if (!gon(b)) { $('loi').textContent = 'Nhập biển số hoặc bấm Ra ở xe trong danh sách.'; return; }
+  const b = x ? x.b : $('bien').value.trim().toUpperCase();
+  if (!x && rong()) { $('loi').textContent = 'Nhập biển số hoặc bấm Ra ở xe trong danh sách.'; return; }
   if (!x) {
-    const q = gon(b), ds = S.d.xe.filter(v => gon(v.b).includes(q)), c = xeChon();
-    if (!c && ds.length > 1) { $('loi').textContent = 'Có ' + ds.length + ' xe khớp, bấm Ra ở đúng xe bên dưới.'; return; }
+    const c = xeChon(), gan = khop().length;
     if (c) x = c;
-    else if (!confirm('Xe ' + b.toUpperCase() + ' không có trong danh sách xe trong xưởng (chưa ghi vào). Vẫn ghi xe ra?')) return;
+    else if (!confirm('Xe ' + b + ' không có trong danh sách xe trong xưởng (chưa ghi vào)' + (gan ? '; có ' + gan + ' xe gần giống bên dưới' : '') + '. Vẫn ghi xe ra ' + b + '?')) return;
   }
   khoa(true); const d = await goiP('xrRa', x ? x.b : b, 'ra', '', '', '', x ? 'ds' : 'tay'); khoa(false);
   dat(d, d ? 'Đã ghi xe ra ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + '.' : '');
 }
 function moTam(x) {
   if (!x) {
-    const q = gon($('bien').value);
-    if (!q) { $('loi').textContent = 'Nhập biển số hoặc bấm Tạm ở xe trong danh sách.'; return; }
+    if (rong()) { $('loi').textContent = 'Nhập biển số hoặc bấm Tạm ở xe trong danh sách.'; return; }
     x = xeChon() || { b: $('bien').value.trim().toUpperCase() };
   }
   S.form = { b: x.b, lyDo: '', nguoi: '' }; veForm(); $('nguoi').focus();
@@ -206,17 +218,16 @@ function veForm() {
 function veGoiY() {
   const hen = (S.d && S.d.hen) || [];
   $('goi-y').innerHTML = S.goiY.length ? 'Chọn biển số: ' + S.goiY.map(b => '<button data-vao="' + esc(b) + '" data-nguon="goiy">' + esc(b) + '</button>').join('')
-    : hen.length && !gon($('bien').value) ? 'Khách hẹn chưa vào: ' + hen.map(h => '<button data-vao="' + esc(h.b) + '" data-nguon="hen">' + esc(h.b) + (h.gio ? ' · ' + esc(h.gio) : '') + '</button>').join('') : '';
+    : hen.length && rong() ? 'Khách hẹn chưa vào: ' + hen.map(h => '<button data-vao="' + esc(h.b) + '" data-nguon="hen">' + esc(h.b) + (h.gio ? ' · ' + esc(h.gio) : '') + '</button>').join('') : '';
 }
 async function kiemKe(viec, bien, nhom) {
   khoa(true); const d = await goiP('cxKiemKe', viec, bien || '', nhom || ''); khoa(false);
-  if (d) { S.d = d; if (viec === 'co' && !S.d.xe.some(x => gon(x.b) === gon(bien))) $('bien').value = ''; $('bao').textContent = viec === 'chot' ? 'Đã chốt kiểm kê: ' + d.xe.length + ' xe trong xưởng.' : ''; ve(); }
+  if (d) { S.d = d; if (viec === 'co' && !S.d.xe.some(x => gon(x.b) === gon(bien))) datDau('79A-'); $('bao').textContent = viec === 'chot' ? 'Đã chốt kiểm kê: ' + d.xe.length + ' xe trong xưởng.' : ''; ve(); }
 }
 
 function ve() {
-  const d = S.d, kk = d.kk, q = $('bien').value.trim();
+  const d = S.d, kk = d.kk, q = !rong();
   $('cn').textContent = d.cn;
-  $('nhom-vao').innerHTML = 'Xe vào là: ' + d.nhom.map(n => '<button data-nhom="' + esc(n) + '" class="' + (n === S.nhom ? 'on' : '') + '">' + esc(n) + '</button>').join('');
   const soCo = d.xe.filter(x => x.kk).length + kk?.them.length;
   $('kk').innerHTML = kk ? '<div class="kk">Đang kiểm kê từ <b>' + esc(kk.bd.slice(11)) + ' ' + ngayNgan(kk.bd) + '</b>: đã thấy <b>' + soCo + '</b>/' + d.xe.filter(x => !x.tam).length
     + ' xe. Đi một vòng, bấm <b>Có</b> ở xe đang ở bãi, xưởng; xe có mặt mà không có trong danh sách: nhập biển số rồi bấm Có mặt.'
@@ -260,7 +271,9 @@ $('bien').oninput = e => {
   const v = dinhDang($('bien').value);
   if (v !== $('bien').value && !(e.inputType || '').startsWith('delete')) $('bien').value = v;
   $('bao').textContent = ''; S.goiY = []; if (S.d) { veGoiY(); ve(); } };
-$('bien').onkeydown = e => { if (e.key === 'Enter') { if (S.d && S.d.kk) kiemKe('co', $('bien').value, S.nhom); else if (xeChon()) xeRa(); else xeVao(); } };
+// Chạm vào ô: con trỏ về cuối để gõ tiếp sau đầu biển
+$('bien').onfocus = () => setTimeout(() => { const o = $('bien'); o.setSelectionRange(o.value.length, o.value.length); }, 0);
+$('bien').onkeydown = e => { if (e.key === 'Enter') { if (S.d && S.d.kk) kiemKe('co', $('bien').value); else if (xeChon()) xeRa(); else xeVao(); } };
 $('b-vao').onclick = () => xeVao();
 $('b-ra').onclick = () => xeRa();
 $('b-tam').onclick = () => moTam();
@@ -268,7 +281,7 @@ document.addEventListener('click', async e => {
   const t = e.target, c = s => t.closest(s);
   if (!S.d) return;
   const tim = b => S.d.xe.find(x => x.b === b);
-  if (c('[data-nhom]')) { S.nhom = c('[data-nhom]').dataset.nhom; ve(); }
+  if (c('[data-dau]')) { datDau(c('[data-dau]').dataset.dau); $('bien').focus(); $('loi').textContent = ''; ve(); }
   else if (c('[data-ly]')) { S.form.lyDo = c('[data-ly]').dataset.ly; veForm(); }
   else if (c('[data-vao]')) { const b = c('[data-vao]'); $('bien').value = b.dataset.vao; S.goiY = []; xeVao(b.dataset.vao, b.dataset.nguon); }
   else if (c('[data-ra]')) xeRa(tim(c('[data-ra]').dataset.ra));
@@ -278,7 +291,7 @@ document.addEventListener('click', async e => {
   else if (c('[data-moc]')) { S.moc = c('[data-moc]').dataset.moc; try { localStorage.setItem('bv_moc', S.moc); } catch (e) {} ve(); }
   else if (c('[data-co]')) kiemKe('co', c('[data-co]').dataset.co);
   else if (c('[data-bo]')) kiemKe('bo', c('[data-bo]').dataset.bo);
-  else if (c('#kk-co')) { if (!gon($('bien').value)) $('loi').textContent = 'Nhập biển số xe có mặt.'; else kiemKe('co', $('bien').value, S.nhom); }
+  else if (c('#kk-co')) { if (rong()) $('loi').textContent = 'Nhập biển số xe có mặt.'; else kiemKe('co', $('bien').value); }
   else if (c('#kk-bd') && confirm('Bắt đầu kiểm kê: đi một vòng bãi, xưởng và bấm Có ở từng xe đang có mặt. Bắt đầu?')) kiemKe('batDau');
   else if (c('#kk-chot')) {
     const chua = S.d.xe.filter(x => !x.tam && !x.kk).length;
@@ -293,6 +306,7 @@ document.addEventListener('click', async e => {
   // Bảo vệ đã đăng nhập ở trang tra cứu (bản cũ): dùng luôn phiên đó
   if (!PHIEN) try { const p = JSON.parse(localStorage.getItem('gtgt')); if (p && p.ma === 'BAOVE') { PHIEN = p; localStorage.setItem(KHOA, JSON.stringify(p)); } } catch (e) {}
   if (PHIEN && PHIEN.het < Date.now()) PHIEN = null;
+  datDau('79A-');
   hien(PHIEN ? 'bv' : 'dn');
 })();
 </script>
