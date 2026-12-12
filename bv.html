@@ -72,9 +72,10 @@
 <div class="top"><div class="top-in"><h1>Cổng xe<span class="cn" id="cn" hidden></span></h1><button id="thoat" hidden>Thoát</button></div></div>
 <main>
   <section id="man-dn" class="card dn" hidden>
-    <h2>Đăng nhập Bảo vệ</h2>
-    <input id="ma" placeholder="Tài khoản" autocapitalize="characters" autocomplete="username">
-    <input id="mk" type="password" inputmode="numeric" placeholder="Mật khẩu" autocomplete="current-password">
+    <h2>Mật khẩu Bảo vệ</h2>
+    <!-- Chỉ bảo vệ NT dùng link này (người dùng chốt 12/12/2026): tài khoản cố định, chỉ nhập mật khẩu; đăng nhập giữ 30 ngày (PHIEN_GIO trong Code.gs) -->
+    <input id="ma" value="BAOVE" autocomplete="username" hidden>
+    <input id="mk" type="password" inputmode="numeric" placeholder="Mật khẩu" autocomplete="current-password" autofocus>
     <button class="btn chinh" id="nut-dn">Đăng nhập</button>
     <div class="loi" id="loi-dn"></div>
   </section>
@@ -137,19 +138,19 @@ function goi(ham, ...thamSo) {
 async function goiP(ham, ...thamSo) {
   $('loi').textContent = '';
   try { return await goi(ham, PHIEN.token, ...thamSo); }
-  catch (e) { if (e.message.includes('HET_PHIEN')) { thoat(); $('loi-dn').textContent = 'Hết phiên, đăng nhập lại.'; } else $('loi').textContent = e.message; return null; }
+  catch (e) { if (e.message.includes('HET_PHIEN')) { thoat(); $('loi-dn').textContent = 'Hết hạn 30 ngày, nhập lại mật khẩu.'; } else $('loi').textContent = e.message; return null; }
 }
 
 function hien(man) {
   $('man-dn').hidden = man !== 'dn'; $('man').hidden = man !== 'bv'; $('thoat').hidden = man === 'dn'; $('cn').hidden = man === 'dn';
   clearInterval(S.hen);
   if (man === 'bv') { tai(); S.hen = setInterval(() => { if (!S.form && !document.hidden) tai(); }, 60000); $('bien').focus(); }
-  else $('ma').focus();
+  else $('mk').focus();
 }
 async function dangNhap() {
   $('loi-dn').textContent = ''; $('nut-dn').disabled = true;
   try {
-    const r = await goi('dangNhap', $('ma').value, $('mk').value);
+    const r = await goi('dangNhap', 'BAOVE', $('mk').value);
     if (r.meta.vai !== 'baove') { $('loi-dn').textContent = 'Trang này dành cho Bảo vệ. Tài khoản khác dùng trang tra cứu.'; }
     else { PHIEN = { token: r.token, ma: r.ma, het: r.het }; try { localStorage.setItem(KHOA, JSON.stringify(PHIEN)); } catch (e) {} $('mk').value = ''; hien('bv'); }
   } catch (e) { $('loi-dn').textContent = e.message; }
@@ -274,7 +275,7 @@ function ve() {
 
 $('nut-dn').onclick = dangNhap;
 $('mk').onkeydown = e => { if (e.key === 'Enter') dangNhap(); };
-$('thoat').onclick = thoat;
+$('thoat').onclick = () => { if (confirm('Thoát? Lần sau phải nhập lại mật khẩu.')) thoat(); };
 // Tự thêm gạch khi gõ (người dùng chốt 12/12/2026): 79A12345 → 79A-12345, chữ thường → hoa; gõ vài số để tìm thì giữ nguyên
 const dinhDang = v => { const m = /^(\d{2}[A-Z]{1,2})(\d{1,5})$/.exec(gon(v)); return m ? m[1] + '-' + m[2] : v.toUpperCase(); };
 $('bien').oninput = e => {
