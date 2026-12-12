@@ -254,7 +254,12 @@ function ve() {
 $('nut-dn').onclick = dangNhap;
 $('mk').onkeydown = e => { if (e.key === 'Enter') dangNhap(); };
 $('thoat').onclick = thoat;
-$('bien').oninput = () => { $('bao').textContent = ''; S.goiY = []; if (S.d) { veGoiY(); ve(); } };
+// Tự thêm gạch khi gõ (người dùng chốt 12/12/2026): 79A12345 → 79A-12345, chữ thường → hoa; gõ vài số để tìm thì giữ nguyên
+const dinhDang = v => { const m = /^(\d{2}[A-Z]{1,2})(\d{1,5})$/.exec(gon(v)); return m ? m[1] + '-' + m[2] : v.toUpperCase(); };
+$('bien').oninput = e => {
+  const v = dinhDang($('bien').value);
+  if (v !== $('bien').value && !(e.inputType || '').startsWith('delete')) $('bien').value = v;
+  $('bao').textContent = ''; S.goiY = []; if (S.d) { veGoiY(); ve(); } };
 $('bien').onkeydown = e => { if (e.key === 'Enter') { if (S.d && S.d.kk) kiemKe('co', $('bien').value, S.nhom); else if (xeChon()) xeRa(); else xeVao(); } };
 $('b-vao').onclick = () => xeVao();
 $('b-ra').onclick = () => xeRa();
