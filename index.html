@@ -1203,7 +1203,9 @@ function veBcXr(d) {
   const vaoKL = t.vao.filter(r => r.vk.lenh === 'khong').length, vaoKLt = t.vao.filter(r => r.nhom !== 'Xe mới' && !r.vk.leTan).length;
   const vao = t.vao.slice().sort((a, b) => (a.vk.lenh === 'khong' ? 0 : 1) - (b.vk.lenh === 'khong' ? 0 : 1) || (a.gio < b.gio ? -1 : 1));
   const chuaDu = d.den && d.ngay >= d.den, thieu = t.thieu, tamQua = d.dangTam.filter(r => r.qua).length;
-  const kv = t.khongVao, moKT = d.moKhongTrong || [];
+  // Máy chủ bản cũ (chưa dán Code.gs mới) không có các trường này: hiện "–" thay vì lỗi
+  const kv = t.khongVao === undefined ? null : t.khongVao, moKT = d.moKhongTrong || [];
+  t.huy = t.huy || []; t.chot = t.chot || []; t.khongThay = t.khongThay || [];
   const kkQua = !d.lanKK || (Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5 > 35;
   $('bc-nd').innerHTML = '<div class="bc-so">' + o('Xe vào', t.vao.length, vaoKL ? vaoKL + ' không lệnh' : '')
     + o('Xe ra cổng', t.cong.length, dem('chua') ? dem('chua') + ' chưa thấy TT' : '')
