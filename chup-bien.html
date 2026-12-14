@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Thử đọc biển số</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<style>
+  /* THỬ NGHIỆM (14/12/2026): chụp biển số bằng điện thoại → máy chủ Apps Script (docBienThu) gửi Gemini đọc.
+     Không đăng nhập, không ghi gì vào sổ cổng. Đo thời gian và tỷ lệ đọc đúng (lưu trên máy này) trước khi đưa vào bv.html. */
+  :root { --bg: #f4f5f8; --card: #fff; --border: #e6e8ee; --line: #eef0f4; --text: #1f2329; --muted: #6b7280;
+    --accent: #3b5bdb; --accent-soft: #eef2ff; --red: #c62828; --red-bg: #fdecec; --amber: #a35f00; --amber-bg: #fff4e0;
+    --green: #2e7d32; --green-bg: #e8f5e9; --r: 8px; --r-sm: 6px; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 14px/1.5 Inter, system-ui, sans-serif; letter-spacing: -0.01em; -webkit-font-smoothing: antialiased; }
+  button, input { font-family: inherit; }
+  [hidden] { display: none !important; }
+  .top { background: var(--accent); color: #fff; }
+  .top-in { max-width: 640px; margin: 0 auto; height: 52px; padding: 0 16px; display: flex; align-items: center; gap: 8px; }
+  .top h1 { margin: 0; font-size: 16px; font-weight: 500; flex: 1; }
+  .top .the { font-size: 12px; padding: 2px 8px; border-radius: 4px; background: rgba(255,255,255,.18); }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 16px; }
+  .chup { display: flex; align-items: center; justify-content: center; gap: 8px; height: 64px; border-radius: var(--r); background: var(--accent); color: #fff; font-size: 18px; font-weight: 500; cursor: pointer; }
+  .chup.dang { opacity: .6; pointer-events: none; }
+  .phu { color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .anh { display: block; width: 100%; max-height: 220px; object-fit: contain; border-radius: var(--r-sm); background: var(--line); margin-bottom: 12px; }
+  .bien { font-size: 32px; font-weight: 500; letter-spacing: 0.02em; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 4px; vertical-align: 6px; margin-left: 6px; }
+  .tag.xanh { background: var(--green-bg); color: var(--green); } .tag.cam { background: var(--amber-bg); color: var(--amber); } .tag.do { background: var(--red-bg); color: var(--red); }
+  .dong { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { flex: 1; height: 48px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 16px; cursor: pointer; }
+  .btn.dung { border-color: var(--green); color: var(--green); } .btn.sai { border-color: var(--red); color: var(--red); }
+  input { height: 48px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--r-sm); font-size: 16px; width: 100%; min-width: 0; text-transform: uppercase; }
+  .loi { color: var(--red); }
+  h2 { font-size: 14px; font-weight: 500; margin: 0 0 8px; }
+  .so { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .so div { background: var(--bg); border-radius: var(--r-sm); padding: 8px; } .so b { display: block; font-size: 18px; font-weight: 500; }
+  .so span { color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); } th { color: var(--muted); font-weight: 400; }
+  td.p, th.p { text-align: right; }
+  .lien { color: var(--accent); background: none; border: 0; padding: 0; font-size: 13px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="top"><div class="top-in"><h1>Thử đọc biển số</h1><span class="the">Bản thử</span></div></div>
+<main>
+  <div class="card">
+    <label class="chup" id="chup"><span id="chup-chu">Chụp biển</span><input type="file" id="tep" accept="image/*" capture="environment" hidden></label>
+    <div class="phu">Chụp thẳng biển số, cách 1–3 m. Trang chỉ đọc thử, không ghi vào sổ cổng, không lưu ảnh.</div>
+  </div>
+  <div class="card" id="kq" hidden></div>
+  <div class="card"><h2>Kết quả thử trên máy này</h2><div id="tk"></div></div>
+</main>
+<script>
+const API_URL = 'https://script.google.com/macros/s/AKfycbykY3TAPZ80qskUcl-5Zj1KR-b-anVDcpRX6_eHH1PGi_2Jl90ICTKFLn2g4ya1nmHYgA/exec';
+const KHOA = 'thu_doc_bien', $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const giay = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' giây';
+const ls = () => { try { return JSON.parse(localStorage.getItem(KHOA)) || []; } catch (e) { return []; } };
+const luu = ds => localStorage.setItem(KHOA, JSON.stringify(ds.slice(0, 200)));
+let hienTai = null;
+
+/** Ảnh điện thoại (3–12 MB) → JPEG cạnh dài 1280 px (~150–300 KB) cho gửi nhanh. */
+async function thuNho(tep) {
+  // Image() thay createImageBitmap (máy cũ chưa có); trình duyệt hiện nay tự xoay ảnh theo EXIF khi vẽ
+  const src = URL.createObjectURL(tep);
+  const img = await new Promise((ok, loi) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => loi(new Error('Không mở được ảnh.')); i.src = src; });
+  URL.revokeObjectURL(src);
+  const w = img.width, h = img.height, k = Math.min(1, 1280 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.8);
+}
+
+$('tep').addEventListener('change', async e => {
+  const tep = e.target.files[0]; e.target.value = '';
+  if (!tep) return;
+  const t0 = performance.now();
+  $('chup').classList.add('dang'); $('chup-chu').textContent = 'Đang đọc…';
+  $('kq').hidden = false; $('kq').innerHTML = '<div class="phu">Đang đọc biển số…</div>';
+  try {
+    const url = await thuNho(tep), t1 = performance.now();
+    $('kq').innerHTML = '<img class="anh" src="' + url + '" alt=""><div class="phu">Đang đọc biển số…</div>';
+    const ctrl = new AbortController(), hen = setTimeout(() => ctrl.abort(), 30000);
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ ham: 'docBienThu', thamSo: [url.split(',')[1]] }), signal: ctrl.signal }).then(r => r.json());
+    clearTimeout(hen);
+    if (!r.ok) throw new Error(r.loi);
+    hienTai = Object.assign({ luc: new Date().toTimeString().slice(0, 5), ms: Math.round(performance.now() - t0), msNho: Math.round(t1 - t0), cb: Math.round(url.length * 0.75 / 1024) }, r.kq);
+    veKq(url);
+  } catch (err) {
+    $('kq').innerHTML = '<div class="loi">' + esc(err.name === 'AbortError' ? 'Quá 30 giây không có kết quả. Kiểm tra mạng rồi chụp lại.' : err.message) + '</div>';
+  } finally { $('chup').classList.remove('dang'); $('chup-chu').textContent = 'Chụp biển'; }
+});
+
+function veKq(url) {
+  const x = hienTai;
+  $('kq').innerHTML = '<img class="anh" src="' + url + '" alt="">'
+    + (x.bien ? '<div class="bien">' + esc(x.bien) + (x.chac ? '' : '<span class="tag cam">cần nhìn lại</span>') + '</div>' : '<div class="bien loi">Không đọc được</div>')
+    + '<div class="phu">' + (x.bien ? (x.coDms ? 'Có trong dữ liệu DMS' + (x.m ? ': ' + esc(x.m) : '') : 'Không có trong dữ liệu DMS (xe mới tới hoặc đọc sai)') + '<br>' : '')
+    + 'Tổng ' + giay(x.ms) + ', trong đó máy đọc ảnh ' + giay(x.msAi) + ' · ảnh gửi ' + x.cb + ' KB · lượt ' + x.luot + ' hôm nay</div>'
+    + '<div class="dong"><button class="btn dung" data-dg="1">Đúng</button><button class="btn sai" data-dg="0">Sai</button></div>'
+    + '<div id="sua" hidden><div class="dong"><input id="bien-dung" placeholder="Biển đúng (không bắt buộc)" autocomplete="off"><button class="btn" style="flex:0 0 88px" id="luu-sai">Lưu</button></div></div>';
+}
+
+function ghi(dung, bienDung) {
+  const ds = ls();
+  ds.unshift({ luc: hienTai.luc, bien: hienTai.bien, dung: dung, bienDung: bienDung || '', ms: hienTai.ms, msAi: hienTai.msAi, chac: hienTai.chac });
+  luu(ds); hienTai = null;
+  $('kq').innerHTML = '<div class="phu">Đã ghi. Chụp xe tiếp theo.</div>';
+  veTk();
+}
+
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.dg === '1' && hienTai) ghi(true);
+  else if (t.dataset.dg === '0' && hienTai) { $('sua').hidden = false; $('bien-dung').focus(); }
+  else if (t.id === 'luu-sai' && hienTai) ghi(false, $('bien-dung').value.trim().toUpperCase());
+  else if (t.id === 'xoa-ls' && confirm('Xóa toàn bộ kết quả thử trên máy này?')) { luu([]); veTk(); }
+});
+
+function veTk() {
+  const ds = ls();
+  if (!ds.length) { $('tk').innerHTML = '<div class="phu">Chưa có. Mỗi lần chụp, bấm Đúng hoặc Sai để tính tỷ lệ đọc đúng.</div>'; return; }
+  const dung = ds.filter(x => x.dung).length, tb = k => giay(ds.reduce((s, x) => s + (x[k] || 0), 0) / ds.length);
+  $('tk').innerHTML = '<div class="so"><div><b>' + dung + '/' + ds.length + '</b><span>đọc đúng (' + Math.round(dung / ds.length * 100) + '%)</span></div>'
+    + '<div><b>' + tb('ms') + '</b><span>trung bình tổng</span></div><div><b>' + tb('msAi') + '</b><span>trung bình máy đọc</span></div></div>'
+    + '<table><tr><th>STT</th><th>Giờ</th><th>Máy đọc</th><th>Kết quả</th><th class="p">Thời gian</th></tr>'
+    + ds.slice(0, 30).map((x, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(x.luc) + '</td><td>' + (esc(x.bien) || '–') + '</td><td>'
+      + (x.dung ? '<span class="tag xanh" style="margin:0;vertical-align:0">Đúng</span>' : '<span class="tag do" style="margin:0;vertical-align:0">Sai</span>' + (x.bienDung ? ' ' + esc(x.bienDung) : ''))
+      + '</td><td class="p">' + giay(x.ms) + '</td></tr>').join('') + '</table>'
+    + '<div class="phu"><button class="lien" id="xoa-ls">Xóa kết quả thử</button></div>';
+}
+veTk();
+</script>
+</body>
+</html>
