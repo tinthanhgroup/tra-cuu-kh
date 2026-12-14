@@ -1213,6 +1213,9 @@ function veBcXr(d) {
   const khop = (lt, lkcN, vkl) => lt == null || lkcN == null ? null : lt + vkl ? Math.round((lt - lkcN) / (lt + vkl) * 100) : null;
   const tlKhop = khop(t.lt, lkc === null ? null : lkc.length, vaoKLt);
   t.huy = t.huy || []; t.chot = t.chot || []; t.khongThay = t.khongThay || [];
+  const bu = r => /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : '';
+  // Kiểm kê mở quá XR_KK_GIO giờ chưa chốt (phản biện 15/12/2026)
+  const kkLau = d.kkMo && d.kkBd ? (Date.now() - new Date(d.kkBd.replace(' ', 'T') + ':00+07:00')) / 36e5 : 0;
   const kkQua = !d.lanKK || (Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5 > 35;
   $('bc-nd').innerHTML = '<div class="bc-so bc-so7">' + o('Xe vào', t.vao.length, vaoKL ? vaoKL + ' không lệnh' : '')
     + o('Xe ra cổng', t.cong.length, dem('chua') + dem('mo') ? (dem('chua') + dem('mo')) + ' chưa đủ TT' : '')
@@ -1225,15 +1228,16 @@ function veBcXr(d) {
     + '<div class="bc-chu">Bảo vệ ghi xe vào, ra thực tế tại cổng (xe khách dịch vụ, xe mới). Thanh toán đối chiếu với file Doanh thu DMS (dữ liệu đến ' + ngayVN(d.den)
     + (d.capNhat ? ', cập nhật ' + esc(d.capNhat.slice(11)) + ' ' + ngayVN(d.capNhat.slice(0, 10)) : '') + '); đủ điều kiện: có lệnh thanh toán trong ' + d.ttNgay + ' ngày tới ngày ra và DMS không còn lệnh mở của lần vào đó.'
     + (chuaDu ? ' <b>Ngày này chưa có dữ liệu DMS đầy đủ</b> (có sau lần cập nhật 17h45 hôm sau).' : '')
-    + ' Kiểm kê gần nhất: ' + (d.lanKK ? (kkQua ? do_(ngayVN(d.lanKK) + ', quá 1 tháng') : ngayVN(d.lanKK)) : do_('chưa kiểm kê đầu kỳ') + ' (danh sách xe trong xưởng chưa đủ)') + (d.kkMo ? '; đang kiểm kê' : '') + '.'
+    + ' Kiểm kê gần nhất: ' + (d.lanKK ? (kkQua ? do_(ngayVN(d.lanKK) + ', quá 1 tháng') : ngayVN(d.lanKK)) : do_('chưa kiểm kê đầu kỳ') + ' (danh sách xe trong xưởng chưa đủ)') + (d.kkMo ? (kkLau > (d.kkGio || 4) ? '; ' + do_('đang kiểm kê từ ' + esc(d.kkBd.slice(11)) + ' ' + ngayNgan(d.kkBd) + ', quá ' + Math.floor(kkLau) + ' giờ chưa chốt') : '; đang kiểm kê') : '') + '.'
     + ' <b>Lưu ý:</b> thu ngân ghi thanh toán trên DMS trễ, dồn đợt; "Chưa thấy thanh toán", "Thanh toán sau khi ra" tính theo ngày ghi DMS, cần hỏi thu ngân trước khi kết luận xe ra sai.</div>'
     + (d.dangTam.length ? the('Xe đang ra tạm chưa về', bang(['Ngày', 'Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Đã đi'],
       d.dangTam.map(r => [ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.qua ? do_(phutXr(r.phut)) : phutXr(r.phut)]), [])) : '')
     + the('Xe ra cổng ngày ' + ngayVN(d.ngay), bang(['Giờ', 'Biển số', 'Model', 'Đối chiếu', 'Lệnh', 'Ghi'],
-      cong.map(r => [esc(r.gio), esc(r.b), esc(r.m), dc(r), lenh(r), r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '']), [], 20, 'Không có xe ra cổng.'))
+      cong.map(r => [esc(r.gio), esc(r.b), esc(r.m), dc(r), lenh(r), [r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '', bu(r)].filter(Boolean).join(', ')]), [], 20, 'Không có xe ra cổng.'),
+      'Ghi bù: bảo vệ mất mạng, ghi giấy rồi nhập lại; giờ là giờ trên giấy.')
     + the('Xe vào ngày ' + ngayVN(d.ngay), bang(['Giờ', 'Biển số', 'Loại', 'Lệnh DMS', 'Lễ tân'],
-      vao.map(r => [esc(r.gio), esc(r.b), esc(r.nhom), LENH[r.vk.lenh], r.nhom === 'Xe mới' ? '<span class="dash">–</span>' : r.vk.leTan ? 'Có' : '<span class="mo">chưa tiếp nhận</span>']), [], 20, 'Không có xe vào.'),
-      'Lệnh DMS: có lệnh mở từ 1 ngày trước tới 2 ngày sau khi xe vào. Xe vào không có lệnh cần hỏi lý do (sửa ngoài sổ, xe gửi…). Lễ tân: có nhập trên màn hình Lễ tân trong ngày' + (vaoKLt ? ' (' + vaoKLt + ' xe chưa tiếp nhận)' : '') + '.')
+      vao.map(r => [esc(r.gio) + (bu(r) ? ' <span class="mo">' + bu(r) + '</span>' : ''), esc(r.b), esc(r.nhom), LENH[r.vk.lenh], r.nhom === 'Xe mới' ? '<span class="dash">–</span>' : r.vk.leTan ? 'Có' : '<span class="mo">chưa tiếp nhận</span>']), [], 20, 'Không có xe vào.'),
+      'Lệnh DMS: có lệnh mở từ 1 ngày trước tới 2 ngày sau khi xe vào. Xe vào không có lệnh cần hỏi lý do (sửa ngoài sổ, xe gửi…). Lễ tân: có nhập trên màn hình Lễ tân trong ngày hoặc ngày hôm sau' + (vaoKLt ? ' (' + vaoKLt + ' xe chưa tiếp nhận)' : '') + '.')
     + the('Ra tạm ngày ' + ngayVN(d.ngay), bang(['Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Vào lại', 'Thời gian'],
       t.tam.map(r => [esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.vaoLai ? esc(r.vaoLai.slice(11)) + (r.vaoLai.slice(0, 10) !== r.ngay ? ' ' + ngayNgan(r.vaoLai) : '') : do_('chưa về'),
         r.qua ? do_(phutXr(r.phut)) : phutXr(r.phut)]), [], 0, 'Không có xe ra tạm.'))

@@ -68,6 +68,10 @@
   .mo { color: var(--muted); }
   .lien { color: var(--accent); background: none; border: 0; padding: 10px 0; font: inherit; font-size: 14px; cursor: pointer; }
   #hen .chip { margin-top: 0; }
+  .bu { margin-top: 8px; padding: 8px 12px; border-radius: var(--r-sm); background: var(--amber-bg); border: 1px solid #f3d9a8; display: grid; gap: 8px; font-size: 14px; }
+  .bu .chip { margin: 0; }
+  .bu input { width: 140px; }
+  .kk .do { margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -86,6 +90,7 @@
     <div class="thanh"><div class="card">
       <div class="chip" id="dau" style="margin:0 0 8px"></div>
       <input id="bien" placeholder="Biển số (gõ vài số để tìm)" autocapitalize="characters" autocomplete="off">
+      <div id="bu"></div>
       <div class="nut3"><button class="btn chinh" id="b-vao">Xe vào</button><button class="btn chinh" id="b-ra">Xe ra</button><button class="btn" id="b-tam">Ra tạm</button></div>
       <div id="form"></div>
       <div class="chip" id="goi-y"></div>
@@ -119,7 +124,26 @@ const tenModel = m => m ? MODEL[m.toLowerCase().replace(/\s+/g, '')] || m.replac
 const MOC = [['nay', 'Hôm nay', 0], ['3', '3 ngày', 3], ['7', '7 ngày', 7], ['tat', 'Tất cả', null]];
 
 let PHIEN = null;
-const S = { d: null, form: null, moc: 'tat', hen: null, goiY: [], dau: '79A-', huyId: '', henHet: false };
+const S = { d: null, form: null, moc: 'tat', hen: null, goiY: [], dau: '79A-', huyId: '', henHet: false, bu: null };
+// Ghi bù (phản biện 15/12/2026): mất mạng, bảo vệ ghi giấy; có mạng thì bật Ghi bù, chọn ngày + giờ trên giấy rồi bấm Xe vào / Xe ra.
+// S.bu = null | { ngay: 'nay' | 'qua', gio: 'HH:mm' }
+const ngayTruoc = d => new Date(new Date(d + 'T12:00:00+07:00').getTime() - 864e5).toISOString().slice(0, 10);
+function veBu() {
+  const b = S.bu, khoaVe = b ? b.ngay : '';
+  // Chỉ vẽ lại khi bật/tắt hoặc đổi ngày: tự làm mới mỗi phút không làm mất ô giờ đang gõ
+  if ($('bu').dataset.ve === khoaVe && (!b || $('bu-gio'))) return;
+  $('bu').dataset.ve = khoaVe;
+  $('bu').innerHTML = b ? '<div class="bu"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span><b>Ghi bù</b>: chọn ngày, giờ xe qua cổng (giờ trên giấy) rồi bấm Xe vào / Xe ra.</span><button class="lien" id="bu-thoi" style="padding:0;white-space:nowrap">Thoát</button></div>'
+    + '<div class="chip"><button data-bu-ngay="nay" class="' + (b.ngay === 'nay' ? 'on' : '') + '">Hôm nay</button><button data-bu-ngay="qua" class="' + (b.ngay === 'qua' ? 'on' : '') + '">Hôm qua</button>'
+    + '<input id="bu-gio" type="time" value="' + esc(b.gio) + '"></div></div>' : '';
+  if (b) $('bu-gio').oninput = e => { b.gio = e.target.value; };
+}
+// "yyyy-MM-dd HH:mm" của lần ghi bù; '' khi không ghi bù; null khi thiếu giờ (đã báo lỗi)
+function lucBu() {
+  if (!S.bu) return '';
+  if (!/^\d{2}:\d{2}$/.test(S.bu.gio)) { $('loi').textContent = 'Ghi bù: nhập giờ xe qua cổng (giờ trên giấy).'; return null; }
+  return (S.bu.ngay === 'qua' ? ngayTruoc(S.d.nay) : S.d.nay) + ' ' + S.bu.gio;
+}
 // Đầu biển chờ sẵn (người dùng chốt 12/12/2026; 79A 73%, 85A 8%, 79H 5% xe vào xưởng NT): bàn phím số, chỉ gõ dãy số.
 // Khác: ô trống, bàn phím chữ — biển tỉnh khác, hoặc xe mới gõ 6 số cuối số khung (máy chủ tự xếp "Xe mới")
 const DAU = ['79A-', '85A-', '79H-', 'Khác'];
@@ -187,10 +211,11 @@ function xeChon() {
 async function xeVao(bien, nguon, xacNhan) {
   if (!bien && rong()) { $('loi').textContent = 'Nhập biển số xe vào.'; return; }
   bien = bien || $('bien').value;
-  khoa(true); const d = await goiP('cxVao', bien, '', nguon || 'tay', !!xacNhan); khoa(false);
+  const luc = lucBu(); if (luc === null) return;
+  khoa(true); const d = await goiP('cxVao', bien, '', nguon || 'tay', !!xacNhan, luc); khoa(false);
   // Biển 4 số chưa từng vào xưởng: máy chủ hỏi lại (dễ là gõ thiếu số)
   if (d && d.hoi) { if (confirm(d.hoi)) xeVao(bien, nguon, true); return; }
-  dat(d, d && !d.goiY ? 'Đã ghi xe vào ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + '.' : '', true);
+  dat(d, d && !d.goiY ? 'Đã ghi ' + (luc ? 'bù ' : '') + 'xe vào ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + (luc ? ' (giờ trên giấy)' : '') + '.' : '', true);
 }
 // Nút Xe ra / Ra tạm (người dùng chốt 12/12/2026): chọn luôn xe đang trong xưởng — đúng biển, hoặc chỉ 1 xe khớp số đã gõ.
 // Trả xe | false (không có trong xưởng: hỏi ghi nhập tay) | null (chưa gõ, hoặc nhiều xe khớp: bấm ở danh sách)
@@ -213,10 +238,12 @@ async function xeRa(x) {
     if (c) x = c;
     else if (!confirm('Xe ' + b + ' không có trong xưởng (chưa ghi vào). Vẫn ghi xe ra ' + b + '?')) return;
   }
-  khoa(true); const d = await goiP('xrRa', x ? x.b : b, 'ra', '', '', '', x ? 'ds' : 'tay'); khoa(false);
-  dat(d, d ? 'Đã ghi xe ra ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + '.' : '', true);
+  const luc = lucBu(); if (luc === null) return;
+  khoa(true); const d = await goiP('xrRa', x ? x.b : b, 'ra', '', '', '', x ? 'ds' : 'tay', luc); khoa(false);
+  dat(d, d ? 'Đã ghi ' + (luc ? 'bù ' : '') + 'xe ra ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + (luc ? ' (giờ trên giấy)' : '') + '.' : '', true);
 }
 function moTam(x) {
+  if (S.bu) { $('loi').textContent = 'Ghi bù chỉ dùng cho Xe vào, Xe ra. Ra tạm: thoát ghi bù rồi ghi như thường.'; return; }
   if (!x) {
     const c = chonRa('Tạm');
     if (c === null) return;
@@ -256,13 +283,17 @@ async function kiemKe(viec, bien, nhom) {
   if (d) { S.d = d; if (viec === 'co' && !S.d.xe.some(x => gon(x.b) === gon(bien))) datDau('79A-'); $('bao').textContent = viec === 'chot' ? 'Đã chốt kiểm kê: ' + d.xe.length + ' xe trong xưởng.' : ''; ve(); }
 }
 
+// Số giờ lần kiểm kê đang mở (phản biện 15/12/2026: quên chốt thì danh sách ở chế độ kiểm kê nhiều ngày)
+const kkGioMo = () => S.d && S.d.kk ? (Date.now() - new Date(S.d.kk.bd.replace(' ', 'T') + ':00+07:00')) / 36e5 : 0;
 function ve() {
   const d = S.d, kk = d.kk, q = !rong();
+  veBu();
   $('cn').textContent = d.cn;
   const soCo = d.xe.filter(x => x.kk).length + kk?.them.length;
   $('kk').innerHTML = kk ? '<div class="kk">Đang kiểm kê (từ ' + ngayNgan(kk.bd) + ' ' + esc(kk.bd.slice(11)) + '): đã thấy <b>' + soCo + '/' + d.xe.filter(x => !x.tam).length
     + '</b> xe. Bấm Có ở xe đang có mặt; xe ngoài danh sách: gõ biển rồi bấm Có mặt.'
     + '<div class="nut3"><button class="btn chinh" id="kk-co">Có mặt</button><button class="btn" id="kk-chot">Chốt kiểm kê</button></div>'
+    + (kkGioMo() > d.kkGio ? '<div class="do">Kiểm kê đã mở ' + Math.floor(kkGioMo()) + ' giờ: đi nốt rồi bấm Chốt, hoặc Hủy nếu bỏ dở.</div>' : '')
     + '<div style="margin-top:6px"><button class="lien" id="kk-huy">Hủy lần kiểm kê này</button></div></div>' : '';
   veGoiY(); veForm();
   const lau = d.lau;
@@ -280,16 +311,17 @@ function ve() {
   h += '<div class="nhom"><span>Xe trong xưởng ' + (q ? '(khớp ' + ds.length + ')' : '(' + ds.length + (ds.length !== tongTrong ? '/' + tongTrong : '') + ')') + '</span></div>';
   if (!q) h += '<div class="loc">' + MOC.map(m => '<button data-moc="' + m[0] + '" class="' + (m[0] === S.moc ? 'on' : '') + '">' + m[1] + '</button>').join('') + '</div>';
   h += ds.length ? '<div class="ds">' + ds.map(x => '<div class="h' + (kk && x.kk ? ' co' : '') + '"><div style="min-width:0"><div class="bien">' + bienHien(x.b) + '</div><div class="phu">' + phuXe(x) + '</div></div>'
-    + (kk ? '<span></span><button class="btn nho' + (x.kk ? '' : ' chinh') + '" data-' + (x.kk ? 'bo' : 'co') + '="' + esc(x.b) + '">' + (x.kk ? 'Có ✓' : 'Có') + '</button>'
+    + (kk ? '<button class="btn nho" data-ra="' + esc(x.b) + '">Ra</button><button class="btn nho' + (x.kk ? '' : ' chinh') + '" data-' + (x.kk ? 'bo' : 'co') + '="' + esc(x.b) + '">' + (x.kk ? 'Có ✓' : 'Có') + '</button>'
       : '<button class="btn nho" data-tam="' + esc(x.b) + '">Tạm</button><button class="btn nho chinh" data-ra="' + esc(x.b) + '">Ra</button>') + '</div>').join('') + '</div>'
     : '<p class="mo">' + (q ? 'Không có xe khớp trong xưởng. Xe vừa tới: bấm Xe vào.' : 'Không có xe.') + '</p>';
   if (kk && kk.them.length) h += '<div class="nhom">Xe có mặt thêm khi kiểm kê (' + kk.them.length + ')</div><div class="ds">' + kk.them.map(x => '<div class="h co"><div><div class="bien">' + bienHien(x.b) + '</div><div class="phu">' + esc(tenModel(x.m)) + '</div></div><span></span><button class="btn nho" data-bo="' + esc(x.b) + '">Có ✓</button></div>').join('') + '</div>';
   if (d.homNay.length) h += '<details' + (S.moLs ? ' open' : '') + '><summary>Hôm nay (' + d.homNay.length + ')</summary><div class="ds">' + d.homNay.map(r => '<div class="h"><div style="min-width:0"><div class="bien">' + bienHien(r.b) + ' '
     + ({ 'Vào': '<span class="tag xanh">Vào</span>', 'Ra cổng': '<span class="tag">Ra</span>', 'Ra tạm': '<span class="tag cam">Ra tạm' + (r.vaoLai ? ', đã về ' + esc(r.vaoLai.slice(11)) : '') + '</span>', 'Kiểm kê': '<span class="tag lam">Kiểm kê</span>' }[r.loai] || '')
-    + '</div><div class="phu">' + esc(r.gio) + (r.nguon === 'Nhập tay' && r.loai === 'Ra cổng' ? ' · chưa ghi vào' : '') + '</div></div><span></span>'
+    + '</div><div class="phu">' + (r.ngay !== d.nay ? ngayNgan(r.ngay) + ' ' : '') + esc(r.gio) + (r.bu ? ' · ghi bù' : '') + (r.nguon === 'Nhập tay' && r.loai === 'Ra cổng' ? ' · chưa ghi vào' : '') + '</div></div><span></span>'
     + (r.huy ? '<button class="btn nho" data-huy="' + esc(r.id) + '">Hủy</button>' : '<span></span>') + '</div>').join('') + '</div></details>';
   h += '<div class="ghi">Kiểm kê gần nhất: ' + (d.lanKK ? ngayNgan(d.lanKK) + '/' + d.lanKK.slice(0, 4) : 'chưa có') + ' (mỗi tháng một lần).'
-    + (!kk && d.lanKK ? ' <button class="lien" id="kk-bd">Bắt đầu kiểm kê</button>.' : '') + ' Bấm nhầm: Hủy trong ' + d.huyPhut + ' phút.</div>';
+    + (!kk && d.lanKK ? ' <button class="lien" id="kk-bd">Bắt đầu kiểm kê</button>.' : '') + ' Bấm nhầm: Hủy trong ' + d.huyPhut + ' phút.'
+    + (S.bu ? '' : ' Mất mạng đã ghi giấy: <button class="lien" id="bu-mo">Ghi bù</button>.') + '</div>';
   $('nd').innerHTML = h;
 }
 
@@ -315,7 +347,11 @@ document.addEventListener('click', async e => {
   const tim = b => S.d.xe.find(x => x.b === b);
   if (c('[data-dau]')) { datDau(c('[data-dau]').dataset.dau); $('bien').focus(); $('loi').textContent = ''; ve(); }
   else if (c('[data-ly]')) { S.form.lyDo = c('[data-ly]').dataset.ly; veForm(); }
-  else if (c('[data-vao]')) { const b = c('[data-vao]'); $('bien').value = b.dataset.vao; S.goiY = []; xeVao(b.dataset.vao, b.dataset.nguon); }
+  // Khách hẹn: hỏi lại trước khi ghi (phản biện 15/12/2026: một chạm khi cuộn màn hình ngoài trời dễ ghi nhầm)
+  else if (c('[data-vao]')) { const b = c('[data-vao]'); if (b.dataset.nguon === 'hen' && !confirm('Ghi xe vào ' + b.dataset.vao + '?')) return; $('bien').value = b.dataset.vao; S.goiY = []; xeVao(b.dataset.vao, b.dataset.nguon); }
+  else if (c('#bu-mo')) { S.bu = { ngay: 'nay', gio: '' }; ve(); window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('bu-gio') && $('bu-gio').focus(), 300); }
+  else if (c('#bu-thoi')) { S.bu = null; $('loi').textContent = ''; ve(); }
+  else if (c('[data-bu-ngay]')) { S.bu.ngay = c('[data-bu-ngay]').dataset.buNgay; veBu(); }
   else if (c('[data-ra]')) xeRa(tim(c('[data-ra]').dataset.ra));
   else if (c('[data-tam]')) moTam(tim(c('[data-tam]').dataset.tam));
   else if (c('[data-vao-lai]')) { khoa(true); const d = await goiP('xrVaoLai', c('[data-vao-lai]').dataset.vaoLai); khoa(false); dat(d, 'Đã ghi xe vào lại.'); }
