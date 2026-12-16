@@ -1212,7 +1212,7 @@ function veBcXr(d) {
   // Tỷ lệ khớp lễ tân ↔ cổng (ước tính): xe có ở cả hai / xe có ở ít nhất một nguồn (xe dịch vụ trong ngày, khớp ±1 ngày)
   const khop = (lt, lkcN, vkl) => lt == null || lkcN == null ? null : lt + vkl ? Math.round((lt - lkcN) / (lt + vkl) * 100) : null;
   const tlKhop = khop(t.lt, lkc === null ? null : lkc.length, vaoKLt);
-  t.huy = t.huy || []; t.chot = t.chot || []; t.khongThay = t.khongThay || [];
+  t.huy = t.huy || []; t.chot = t.chot || []; t.khongThay = t.khongThay || []; t.them = t.them || [];
   const bu = r => /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : '';
   // Kiểm kê mở quá XR_KK_GIO giờ chưa chốt (phản biện 15/12/2026)
   const kkLau = d.kkMo && d.kkBd ? (Date.now() - new Date(d.kkBd.replace(' ', 'T') + ':00+07:00')) / 36e5 : 0;
@@ -1220,14 +1220,14 @@ function veBcXr(d) {
   $('bc-nd').innerHTML = '<div class="bc-so bc-so7">' + o('Xe vào', t.vao.length, vaoKL ? vaoKL + ' không lệnh' : '')
     + o('Xe ra cổng', t.cong.length, dem('chua') + dem('mo') ? (dem('chua') + dem('mo')) + ' chưa đủ TT' : '')
     + o('Đang ra tạm', d.dangTam.length, tamQua ? tamQua + ' quá ' + d.tamGio + ' giờ' : '')
-    + o('Xe trong xưởng', d.soTrong, d.lau.length ? d.lau.length + ' quá ' + d.lauNgay + ' ngày' : '')
+    + o('Xe trong xưởng' + (d.dangTam.length ? ' (gồm ra tạm)' : ''), d.soTrong, d.lau.length ? d.lau.length + ' quá ' + d.lauNgay + ' ngày' : '')
     + o('Lệnh DMS, bảo vệ không ghi vào', kv === null ? '–' : kv.length, kv && kv.length ? 'kiểm tra' : '')
     + o('Đã thanh toán, chưa ghi ra', thieu === null ? '–' : thieu.length, thieu && thieu.length ? 'kiểm tra' : '')
     + o('Lễ tân ↔ cổng khớp', tlKhop === null ? '–' : tlKhop + '%', lkc && lkc.length ? lkc.length + ' lễ tân có, cổng không' : '') + '</div>'
     + ((d.loiNguon || []).length ? '<div class="bc-chu t-do"><b>Nguồn dữ liệu lỗi:</b> ' + d.loiNguon.map(esc).join(' ') + '</div>' : '')
     + '<div class="bc-chu">Bảo vệ ghi xe vào, ra thực tế tại cổng (xe khách dịch vụ, xe mới). Thanh toán đối chiếu với file Doanh thu DMS (dữ liệu đến ' + ngayVN(d.den)
-    + (d.capNhat ? ', cập nhật ' + esc(d.capNhat.slice(11)) + ' ' + ngayVN(d.capNhat.slice(0, 10)) : '') + '); đủ điều kiện: có lệnh thanh toán trong ' + d.ttNgay + ' ngày tới ngày ra và DMS không còn lệnh mở của lần vào đó.'
-    + (chuaDu ? ' <b>Ngày này chưa có dữ liệu DMS đầy đủ</b> (có sau lần cập nhật 17h45 hôm sau).' : '')
+    + ((d.dlLuc || d.capNhat) ? ', DMS lúc ' + esc((d.dlLuc || d.capNhat).slice(11)) + ' ' + ngayVN((d.dlLuc || d.capNhat).slice(0, 10)) : '') + '); đủ điều kiện: có lệnh thanh toán trong ' + d.ttNgay + ' ngày tới ngày ra và DMS không còn lệnh mở của lần vào đó.'
+    + (chuaDu ? ' <b>Ngày này chưa có dữ liệu DMS đầy đủ</b> (có sau lần cập nhật 20h hôm sau).' : '')
     + ' Kiểm kê gần nhất: ' + (d.lanKK ? (kkQua ? do_(ngayVN(d.lanKK) + ', quá 1 tháng') : ngayVN(d.lanKK)) : do_('chưa kiểm kê đầu kỳ') + ' (danh sách xe trong xưởng chưa đủ)') + (d.kkMo ? (kkLau > (d.kkGio || 4) ? '; ' + do_('đang kiểm kê từ ' + esc(d.kkBd.slice(11)) + ' ' + ngayNgan(d.kkBd) + ', quá ' + Math.floor(kkLau) + ' giờ chưa chốt') : '; đang kiểm kê') : '') + '.'
     + ' <b>Lưu ý:</b> thu ngân ghi thanh toán trên DMS trễ, dồn đợt; "Chưa thấy thanh toán", "Thanh toán sau khi ra" tính theo ngày ghi DMS, cần hỏi thu ngân trước khi kết luận xe ra sai.</div>'
     + (d.dangTam.length ? the('Xe đang ra tạm chưa về', bang(['Ngày', 'Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Đã đi'],
@@ -1241,14 +1241,18 @@ function veBcXr(d) {
     + the('Ra tạm ngày ' + ngayVN(d.ngay), bang(['Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Vào lại', 'Thời gian'],
       t.tam.map(r => [esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.vaoLai ? esc(r.vaoLai.slice(11)) + (r.vaoLai.slice(0, 10) !== r.ngay ? ' ' + ngayNgan(r.vaoLai) : '') : do_('chưa về'),
         r.qua ? do_(phutXr(r.phut)) : phutXr(r.phut)]), [], 0, 'Không có xe ra tạm.'))
-    + (t.chot.length || t.khongThay.length ? the('Kiểm kê ngày ' + ngayVN(d.ngay) + ': xe trong danh sách nhưng không thấy', bang(['Biển số', 'Model', 'Ghi vào lúc'],
-      t.khongThay.map(r => [esc(r.b), esc(r.m), r.ghiChu ? ngayNgan(r.ghiChu) + ' ' + esc(r.ghiChu.slice(11)) : '']), [], 0, 'Không có: mọi xe trong danh sách đều có mặt.'),
-      'Xe đã ra mà bảo vệ không ghi: đối chiếu thanh toán của các xe này.') : '')
+    + (t.chot.length || t.khongThay.length ? the('Kiểm kê ngày ' + ngayVN(d.ngay) + ': xe trong danh sách nhưng không thấy', bang(['Biển số', 'Model', 'Ghi vào lúc', 'Thanh toán gần nhất', 'Lệnh DMS còn mở'],
+      t.khongThay.map(r => [esc(r.b), esc(r.m), r.ghiChu ? ngayNgan(r.ghiChu) + ' ' + esc(r.ghiChu.slice(11)) : '',
+        r.tt && r.tt.tt ? ngayNgan(r.tt.tt) + (r.tt.ro ? ' <span class="mo">' + esc(r.tt.ro) + '</span>' : '') : do_('chưa thấy'), r.tt && r.tt.mo ? do_(esc(r.tt.mo)) : '<span class="dash">–</span>']), [], 0, 'Không có: mọi xe trong danh sách đều có mặt.'),
+      'Xe đã ra mà bảo vệ không ghi ra. Thanh toán: lệnh thanh toán gần nhất từ ngày vào (DMS); "chưa thấy" hoặc còn lệnh mở là cần hỏi CVDV, thu ngân.') : '')
+    + (t.them.length ? the('Kiểm kê ngày ' + ngayVN(d.ngay) + ': xe có mặt nhưng bảo vệ chưa ghi vào', bang(['Biển số', 'Model', 'Vào xưởng (DMS)'],
+      t.them.map(r => [esc(r.b), esc(r.m), r.dms ? ngayNgan(r.dms) : '<span class="dash">–</span>']), [], 0),
+      'Xe bảo vệ bỏ ghi vào (hoặc đã nằm xưởng trước khi dùng sổ cổng). Vào xưởng theo lệnh DMS còn mở sớm nhất; "–" là xe không có lệnh mở (xe gửi, xe công ty…).') : '')
     + (kv && kv.length ? the('DMS mở lệnh ngày ' + ngayVN(d.ngay) + ', bảo vệ không ghi xe vào', bang(['Biển số', 'Lệnh', 'Phân loại'],
       kv.map(x => [esc(x.b), esc(x.ro), esc(x.pl)]), []), 'Không có dòng nào của xe ở cổng từ 3 ngày trước tới 1 ngày sau, và xe không ở trong xưởng theo sổ cổng. Có thể bảo vệ bỏ ghi, hoặc xe công ty, nhân viên (không ghi).') : '')
     + (moKT.length ? the('Lệnh DMS còn mở, xe không có trong xưởng theo sổ cổng', bang(['Biển số', 'Model', 'Vào xưởng (DMS)', 'Trạng thái DMS', 'Lệnh', 'Cổng: lần ghi cuối'],
       moKT.map(x => [esc(x.b), esc(x.m), ngayNgan(x.vao), esc(x.tt), esc(x.ro) + (x.pl ? ' <span class="mo">' + esc(x.pl) + '</span>' : ''), x.cong ? esc(x.cong.replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2')) : do_('chưa có dòng nào')]), []),
-      'Lệnh vào xưởng từ ngày bắt đầu ghi cổng, chưa giao xe, chưa thanh toán theo dữ liệu DMS lúc ' + esc((d.mocDms || '').replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2')) + '. "Ra cổng" là bảo vệ ghi xe ra trước lúc đó mà DMS chưa thanh toán (xe ra sau lúc đó chờ dữ liệu ngày sau); "chưa có dòng nào" là bảo vệ chưa từng ghi xe.') : '')
+      'Lệnh vào xưởng từ ngày bắt đầu ghi cổng, chưa giao xe, chưa thanh toán theo dữ liệu DMS lúc ' + esc((d.mocDms || '').replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2')) + '. "Ra cổng" là bảo vệ ghi xe ra trước lúc đó mà DMS chưa thanh toán (xe ra sau lúc đó chờ dữ liệu ngày sau); "Không thấy (kiểm kê)" là lúc kiểm kê xe không có mặt (đã ra mà không ghi); "chưa có dòng nào" là bảo vệ chưa từng ghi xe.') : '')
     + (lkc && lkc.length ? the('Lễ tân có nhập ngày ' + ngayVN(d.ngay) + ', sổ cổng không ghi', bang(['Biển số', 'Lễ tân nhập lúc'],
       lkc.map(x => [esc(x.b), esc(x.gio)]), []), 'Không có dòng nào của xe ở cổng từ 1 ngày trước tới 1 ngày sau, và xe không ở trong xưởng theo sổ cổng. Có thể bảo vệ bỏ ghi, lễ tân gõ sai biển, hoặc xe công ty, nhân viên.') : '')
     + (t.huy.length ? the('Bảo vệ hủy (bấm nhầm) ngày ' + ngayVN(d.ngay), bang(['Giờ ghi', 'Biển số', 'Dòng bị hủy', 'Ghi chú'],
