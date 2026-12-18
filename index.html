@@ -1299,6 +1299,8 @@ function veBcDn(d) {
 const BC = { cn: null, muc: null };
 // ?nhung=tonghop: nhúng vào tab 3 trang báo cáo BH (người dùng chốt 28/11/2026) — vào thẳng Tổng hợp, ẩn thanh trên và nút Quay lại
 const NHUNG = new URLSearchParams(location.search).get('nhung') === 'tonghop';
+// Nhúng BH tab 3 (18/12/2026): &muc=lt → 3.3 Tiếp nhận, &muc=ls → 3.4 Công việc cần làm sớm; không có → 3.1 Tổng hợp
+const NHUNG_MUC = NHUNG ? ({ lt: 'lt', ls: 'ls' }[new URLSearchParams(location.search).get('muc')] || 'dv') : null;
 if (NHUNG) document.documentElement.classList.add('nhung');
 /** Nhớ kết quả báo cáo theo (chức năng, chi nhánh) 10 phút: bấm lại chi nhánh đã xem hiện ngay, không gọi lại máy chủ. */
 const BC_NHO = new Map();
@@ -2024,8 +2026,8 @@ async function bcTai() {
   // nhóm mục (đánh số theo thứ tự hiện) tách khỏi nhóm chi nhánh (người dùng chốt 27/11/2026)
   // Nhắc bảo dưỡng nằm trong 1. Tổng hợp: vào bằng ô KPI "Nhắc bảo dưỡng tuần" (người dùng chốt 28/11/2026)
   const muc = [['dv', 'Tổng hợp', META.xemDv], ['lt', 'Tiếp nhận', META.xemBc], ['ls', 'Công việc cần làm sớm', META.xemLs], ['xr', 'Kiểm soát ra vào cổng', META.xemXr], ['dn', 'Đăng nhập', META.xemDn ? ['ALL'] : []]]
-    .filter(m => (m[2] || []).length && (!NHUNG || m[0] === 'dv')).map((m, i) => [m[0], (i + 1) + '. ' + m[1], m[2]]);   // nhúng BH: chỉ Tổng hợp
-  if (!(BC.muc === 'nb' && (META.xemNb || []).length) && !muc.some(m => m[0] === BC.muc)) BC.muc = (muc[0] || ['lt'])[0];
+    .filter(m => (m[2] || []).length && (!NHUNG || m[0] === NHUNG_MUC)).map((m, i) => [m[0], (i + 1) + '. ' + m[1], m[2]]);   // nhúng BH: chỉ một mục (NHUNG_MUC)
+  if (!(BC.muc === 'nb' && (META.xemNb || []).length) && !muc.some(m => m[0] === BC.muc)) BC.muc = (muc[0] || [NHUNG_MUC || 'lt'])[0];
   const mucSang = BC.muc === 'nb' ? 'dv' : BC.muc;
   $('bc-muc').innerHTML = NHUNG ? '' : muc.length > 1 ? muc
     .map(([m, t]) => '<button data-muc="' + m + '" class="' + (m === mucSang ? 'on' : '') + '">' + t + '</button>').join('') : '';
