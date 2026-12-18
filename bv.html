@@ -315,6 +315,9 @@ function ve() {
     + (x.them ? 'có từ kiểm kê ' + ngayNgan(x.vao) : x.vao ? 'vào ' + (x.vao.slice(0, 10) === d.nay ? esc(x.vao.slice(11)) : ngayNgan(x.vao)) : 'chưa ghi vào')
     + (x.ngay > 0 ? ' <span class="' + (x.ngay > lau ? 'do' : '') + '">(' + x.ngay + ' ngày)</span>' : '');
   let h = '';
+  // Lâu chưa kiểm kê (người dùng chốt 18/12/2026): nhắc đỏ ở đầu danh sách, nút Bắt đầu chuyển lên đây
+  const kkCu = d.lanKK ? Math.floor((Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5) : 0, kkNhac = !kk && d.lanKK && kkCu > (d.kkNhac || 35);
+  if (kkNhac) h += '<div class="kk"><span class="do">Đã ' + kkCu + ' ngày chưa kiểm kê</span> (lần gần nhất ' + ngayNgan(d.lanKK) + '/' + d.lanKK.slice(0, 4) + '). Mỗi tháng kiểm kê một lần để danh sách đúng với xe thực tế. <button class="lien" id="kk-bd">Bắt đầu kiểm kê</button></div>';
   if (!d.lanKK && !kk) h += '<div class="kk">Chưa kiểm kê đầu kỳ: danh sách chỉ gồm xe ghi vào từ khi dùng trang. Kiểm kê một lần để danh sách đúng với xe thực tế. <button class="lien" id="kk-bd">Bắt đầu kiểm kê</button></div>';
   if (tam.length) h += '<div class="nhom">Đang ra tạm (' + tam.length + ')</div><div class="ds">' + tam.map(x => '<div class="h"><div style="min-width:0"><div class="bien">' + bienHien(x.b) + '</div>'
     + '<div class="phu">' + esc(x.tam.lyDo) + ', ' + esc(x.tam.nguoi) + '</div><div class="phu">Ra ' + (x.tam.ngay !== d.nay ? ngayNgan(x.tam.ngay) + ' ' : '') + esc(x.tam.gio)
@@ -333,7 +336,7 @@ function ve() {
     + '</div><div class="phu">' + (r.ngay !== d.nay ? ngayNgan(r.ngay) + ' ' : '') + esc(r.gio) + (r.bu ? ' · ghi bù' : '') + (r.nguon === 'Nhập tay' && r.loai === 'Ra cổng' ? ' · chưa ghi vào' : '') + '</div></div><span></span>'
     + (r.huy ? '<button class="btn nho" data-huy="' + esc(r.id) + '">Hủy</button>' : '<span></span>') + '</div>').join('') + '</div></details>';
   h += '<div class="ghi">Kiểm kê gần nhất: ' + (d.lanKK ? ngayNgan(d.lanKK) + '/' + d.lanKK.slice(0, 4) : 'chưa có') + ' (mỗi tháng một lần).'
-    + (!kk && d.lanKK ? ' <button class="lien" id="kk-bd">Bắt đầu kiểm kê</button>.' : '') + ' Bấm nhầm: Hủy trong ' + d.huyPhut + ' phút.'
+    + (!kk && d.lanKK && !kkNhac ? ' <button class="lien" id="kk-bd">Bắt đầu kiểm kê</button>.' : '') + ' Bấm nhầm: Hủy trong ' + d.huyPhut + ' phút.'
     + (S.bu ? '' : ' Mất mạng đã ghi giấy: <button class="lien" id="bu-mo">Ghi bù</button>.') + '</div>';
   $('nd').innerHTML = h;
 }

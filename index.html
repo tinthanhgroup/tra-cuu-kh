@@ -1216,7 +1216,7 @@ function veBcXr(d) {
   const bu = r => /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : '';
   // Kiểm kê mở quá XR_KK_GIO giờ chưa chốt (phản biện 15/12/2026)
   const kkLau = d.kkMo && d.kkBd ? (Date.now() - new Date(d.kkBd.replace(' ', 'T') + ':00+07:00')) / 36e5 : 0;
-  const kkQua = !d.lanKK || (Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5 > 35;
+  const kkQua = !d.lanKK || (Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5 > (d.kkNhac || 35);
   $('bc-nd').innerHTML = '<div class="bc-so bc-so7">' + o('Xe vào', t.vao.length, vaoKL ? vaoKL + ' không lệnh' : '')
     + o('Xe ra cổng', t.cong.length, dem('chua') + dem('mo') ? (dem('chua') + dem('mo')) + ' chưa đủ TT' : '')
     + o('Đang ra tạm', d.dangTam.length, tamQua ? tamQua + ' quá ' + d.tamGio + ' giờ' : '')
