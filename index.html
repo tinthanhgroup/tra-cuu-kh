@@ -1238,7 +1238,9 @@ const ngayNgan = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
 const XT_CAM = 7;
 const XT_NHOM = lau => [{ ten: '0–3 ngày', tu: 0, den: 3, kieu: '' }, { ten: '4–' + XT_CAM + ' ngày', tu: 4, den: XT_CAM, kieu: '' },
   { ten: (XT_CAM + 1) + '–' + lau + ' ngày', tu: XT_CAM + 1, den: lau, kieu: 'cam' }, { ten: 'Trên ' + lau + ' ngày', tu: lau + 1, den: 1e9, kieu: 'do' }];
-const xtGhi = x => [x.tam ? 'đang ra tạm' : '', x.them ? 'thêm khi kiểm kê' : ''].filter(Boolean).join(', ');
+// vaoDms: xe nằm sẵn lúc kiểm kê, ngày vào theo lệnh DMS còn mở gần nhất (người dùng chốt 18/12/2026)
+const xtGhi = x => [x.tam ? 'đang ra tạm' : '', x.them ? 'thêm khi kiểm kê' : '', x.vaoDms ? 'ngày vào theo DMS' : ''].filter(Boolean).join(', ');
+const xtVao = x => x.vaoDms ? ngayVN(x.vao.slice(0, 10)) + ' (DMS)' : ngayGio(x.vao);
 const ngayGio = s => s ? ngayVN(s.slice(0, 10)) + (s.length > 10 ? ' ' + s.slice(11, 16) : '') : '';
 
 /** Tải Excel báo cáo Cổng xe (Kế toán; người dùng chốt 18/12/2026): xe trong xưởng + xe ra cổng, xe vào, ra tạm của ngày đang xem + 30 ngày. */
@@ -1254,7 +1256,7 @@ async function xrExcel(d, nut) {
       ws['!cols'] = [{ wch: 5 }].concat(rong.map(w => ({ wch: w }))); return ws; };
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Lệnh DMS còn mở', 'Trạng thái DMS', 'Ghi chú'],
-      (d.dsTrong || []).map(x => [x.b, x.m, x.nhom, ngayGio(x.vao), x.ngay, x.ro, x.ttDms, xtGhi(x)]), [12, 16, 10, 17, 8, 22, 18, 18]), 'Xe trong xưởng');
+      (d.dsTrong || []).map(x => [x.b, x.m, x.nhom, xtVao(x), x.ngay, x.ro, x.ttDms, xtGhi(x)]), [12, 16, 10, 17, 8, 22, 18, 18]), 'Xe trong xưởng');
     XLSX.utils.book_append_sheet(wb, sheet(['Giờ', 'Biển số', 'Model', 'Đối chiếu', 'Thanh toán', 'Lệnh', 'Phân loại', 'Ghi'].concat(ng ? ['Người ghi'] : []),
       t.cong.map(r => [r.gio, r.b, r.m, (KQ[r.dc.kq] || r.dc.kq) + (r.dc.ttDms ? ' (DMS: ' + r.dc.ttDms + ')' : ''), r.dc.tt ? ngayVN(r.dc.tt.slice(0, 10)) : '', r.dc.ro || '', r.dc.pl || '',
         [r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '', /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : ''].filter(Boolean).join(', ')].concat(ng ? [r.ng || ''] : [])), [7, 12, 16, 30, 11, 16, 14, 16, 10]), 'Xe ra cổng');
@@ -1284,7 +1286,7 @@ function xrInGc(d) {
   el.innerHTML = '<h1>Danh sách xe giao ca bảo vệ – Hyundai ' + esc(TEN_CN[d.cn] || d.cn) + '</h1>'
     + '<div>In lúc ' + gio + ' · Xe trong xưởng: <b>' + xt.length + ' xe</b>' + (d.dangTam.length ? ' (gồm ' + d.dangTam.length + ' xe đang ra tạm)' : '') + ' · Kiểm kê gần nhất: ' + (d.lanKK ? ngayVN(d.lanKK) : 'chưa có') + '</div>'
     + '<h2>1. Xe trong xưởng (nằm lâu nhất lên đầu)</h2>'
-    + bg(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Ghi chú', 'Kiểm tra'], xt.map(x => [esc(x.b), esc(x.m), esc(x.nhom), esc(ngayGio(x.vao)), x.ngay === null ? '' : x.ngay, esc(xtGhi(x)), '']), [4])
+    + bg(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Ghi chú', 'Kiểm tra'], xt.map(x => [esc(x.b), esc(x.m), esc(x.nhom), esc(xtVao(x)), x.ngay === null ? '' : x.ngay, esc(xtGhi(x)), '']), [4])
     + '<h2>2. Xe đang ra tạm chưa về</h2>'
     + bg(['Ngày', 'Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Đã đi'], d.dangTam.map(r => [ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), phutXr(r.phut)]), [])
     + (d.coCty ? '<h2>3. Xe công ty đang ra ngoài</h2>' + bg(['Ngày', 'Ra', 'Biển số', 'Model', 'Lý do', 'Người lái', 'Đã đi'],
@@ -1353,7 +1355,7 @@ function veBcXr(d) {
         .map(([k, ten, n]) => '<button class="btn' + (k === loc ? ' on' : '') + '" data-xt-loc="' + k + '">' + ten + ' (' + n + ')</button>').join('') + '</span>'
       + '<button class="btn" data-xr-excel>Tải Excel</button><button class="btn" data-xr-in>In giao ca</button></div></div>'
       + '<div class="bc-chu">Theo sổ cổng tới lúc mở trang (không theo ngày đang chọn). Xe nằm lâu nhất lên đầu; cam: quá ' + XT_CAM + ' ngày, đỏ: quá ' + d.lauNgay + ' ngày. Lệnh DMS còn mở theo dữ liệu DMS gần nhất.</div>'
-      + bang(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Lệnh DMS còn mở', 'Ghi chú'], xtLoc.map(x => [esc(x.b), esc(x.m), laMoi(x) ? 'Xe mới' : 'Sửa chữa', x.vao ? ngayNgan(x.vao) + ' <span class="mo">' + esc(x.vao.slice(11)) + '</span>' : '<span class="dash">–</span>',
+      + bang(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Lệnh DMS còn mở', 'Ghi chú'], xtLoc.map(x => [esc(x.b), esc(x.m), laMoi(x) ? 'Xe mới' : 'Sửa chữa', x.vao ? ngayNgan(x.vao) + ' <span class="mo">' + (x.vaoDms ? 'theo DMS' : esc(x.vao.slice(11))) + '</span>' : '<span class="dash">–</span>',
         x.ngay === null ? '<span class="dash">–</span>' : x.ngay > d.lauNgay ? tag(x.ngay, 'do') : x.ngay > XT_CAM ? tag(x.ngay, 'cam') : x.ngay,
         x.ro ? esc(x.ro) + (x.ttDms ? ' <span class="mo">' + esc(x.ttDms) + '</span>' : '') : '<span class="dash">–</span>', xtGhi(x)]), [4], 15, 'Không có xe.') + '</div>';
   })();

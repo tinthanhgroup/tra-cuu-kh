@@ -336,7 +336,7 @@ function ve() {
   const tam = (q ? khop() : d.xe).filter(x => x.tam), ds = khop().filter(x => !x.tam).sort((a, b) => soBien(a.b) - soBien(b.b) || (a.b < b.b ? -1 : 1));
   const tongTrong = d.xe.filter(x => !x.tam).length, soMoi = d.xe.filter(x => !x.tam && x.nhom === 'Xe mới').length;
   const phuXe = x => (x.nhom === 'Xe mới' ? '<span class="tag lam">Xe mới</span> ' : '') + esc(tenModel(x.m)) + (x.m ? ', ' : '')
-    + (x.them ? 'có từ kiểm kê ' + ngayNgan(x.vao) : x.vao ? 'vào ' + (x.vao.slice(0, 10) === d.nay ? esc(x.vao.slice(11)) : ngayNgan(x.vao)) : 'chưa ghi vào')
+    + (x.vaoDms ? 'vào ' + ngayNgan(x.vao) + ' (theo DMS)' : x.them ? 'có từ kiểm kê ' + ngayNgan(x.vao) : x.vao ? 'vào ' + (x.vao.slice(0, 10) === d.nay ? esc(x.vao.slice(11)) : ngayNgan(x.vao)) : 'chưa ghi vào')
     + (x.ngay > 0 ? ' <span class="' + (x.ngay > lau ? 'do' : '') + '">(' + x.ngay + ' ngày)</span>' : '');
   let h = '';
   // Lâu chưa kiểm kê (người dùng chốt 18/12/2026): nhắc đỏ ở đầu danh sách, nút Bắt đầu chuyển lên đây
