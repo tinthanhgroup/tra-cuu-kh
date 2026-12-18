@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ra vào cổng – Nha Trang</title>
+<title>Ra vào cổng</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
 <style>
   /* Trang Bảo vệ "Cổng xe" (NT, người dùng chốt 12/12/2026): ghi xe vào, xe ra, ra tạm, kiểm kê. Phong cách Giao diện 1 – tinh tế.
@@ -82,8 +82,9 @@
 <main>
   <section id="man-dn" class="card dn" hidden>
     <h2>Mật khẩu Bảo vệ</h2>
-    <!-- Chỉ bảo vệ NT dùng link này (người dùng chốt 12/12/2026): tài khoản cố định, chỉ nhập mật khẩu; đăng nhập giữ 30 ngày (PHIEN_GIO trong Code.gs) -->
+    <!-- Chỉ bảo vệ dùng link này (người dùng chốt 12/12/2026): tài khoản theo link (bv.html = BAOVE NT, ?tk=BAOVEPY = PY), chỉ nhập mật khẩu; đăng nhập giữ 30 ngày (PHIEN_GIO trong Code.gs) -->
     <input id="ma" value="BAOVE" autocomplete="username" hidden>
+    <script>document.getElementById('ma').value = (new URLSearchParams(location.search).get('tk') || 'BAOVE').toUpperCase();</script>
     <input id="mk" type="password" inputmode="numeric" placeholder="Mật khẩu" autocomplete="current-password" autofocus>
     <button class="btn chinh" id="nut-dn">Đăng nhập</button>
     <div class="loi" id="loi-dn"></div>
@@ -110,6 +111,10 @@
 // Máy chủ chung với trang tra cứu (Apps Script Web App, doPost)
 const API_URL = 'https://script.google.com/macros/s/AKfycbykY3TAPZ80qskUcl-5Zj1KR-b-anVDcpRX6_eHH1PGi_2Jl90ICTKFLn2g4ya1nmHYgA/exec';
 const KHOA = 'gtgt_bv';
+// Tài khoản theo link (18/12/2026): bv.html = BAOVE (NT); chi nhánh khác bv.html?tk=BAOVEPY …
+const TK_URL = (new URLSearchParams(location.search).get('tk') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+const TK = TK_URL || 'BAOVE';
+const TEN_CN = { NT: 'Nha Trang', PY: 'Phú Yên' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const gon = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -126,7 +131,7 @@ const MODEL = { santafe: 'Santa Fe', i10: 'Grand i10', 'bn7i-ckd': 'Accent', ion
 const tenModel = m => m ? MODEL[m.toLowerCase().replace(/\s+/g, '')] || m.replace(/(^|\s)([a-z])/g, (x, a, b) => a + b.toUpperCase()) : '';
 
 let PHIEN = null;
-const S = { d: null, form: null, hen: null, goiY: [], dau: '79A-', huyId: '', henHet: false, bu: null };
+const S = { d: null, form: null, hen: null, goiY: [], dau: '', huyId: '', henHet: false, bu: null };
 // Ghi bù (phản biện 15/12/2026): mất mạng, bảo vệ ghi giấy; có mạng thì bật Ghi bù, chọn ngày + giờ trên giấy rồi bấm Xe vào / Xe ra.
 // S.bu = null | { ngay: 'nay' | 'qua', gio: 'HH:mm' }
 const ngayTruoc = d => new Date(new Date(d + 'T12:00:00+07:00').getTime() - 864e5).toISOString().slice(0, 10);
@@ -146,15 +151,19 @@ function lucBu() {
   if (!/^\d{2}:\d{2}$/.test(S.bu.gio)) { $('loi').textContent = 'Ghi bù: nhập giờ xe qua cổng (giờ trên giấy).'; return null; }
   return (S.bu.ngay === 'qua' ? ngayTruoc(S.d.nay) : S.d.nay) + ' ' + S.bu.gio;
 }
-// Đầu biển chờ sẵn (người dùng chốt 12/12/2026; 79A 73%, 85A 8%, 79H 5% xe vào xưởng NT): bàn phím số, chỉ gõ dãy số.
+// Đầu biển chờ sẵn theo chi nhánh (người dùng chốt 12/12/2026; NT: 79A 73%, 85A 8%, 79H 5% xe vào xưởng; PY 18/12/2026 theo DMS
+// 60 ngày: 78A, 47B, 47A): bàn phím số, chỉ gõ dãy số.
 // Khác: ô trống, bàn phím chữ — biển tỉnh khác, hoặc xe mới gõ 6 số cuối số khung (máy chủ tự xếp "Xe mới")
-const DAU = ['79A-', '85A-', '79H-', 'Khác'];
+const DAU_CN = { NT: ['79A-', '85A-', '79H-'], PY: ['78A-', '47B-', '47A-'] };
+const cnHien = () => (S.d && S.d.cn) || (TK === 'BAOVE' ? 'NT' : TK.slice(-2));
+const DAU = () => (DAU_CN[cnHien()] || DAU_CN.NT).concat('Khác');
+const dau0 = () => DAU()[0];
 function datDau(dau) {
   S.dau = dau; const o = $('bien');
   o.value = dau === 'Khác' ? '' : dau;
   o.inputMode = dau === 'Khác' ? 'text' : 'numeric';
   o.placeholder = dau === 'Khác' ? 'Biển tỉnh khác, hoặc 6 số cuối số khung xe mới' : 'Biển số';
-  $('dau').innerHTML = DAU.map(x => '<button data-dau="' + x + '" class="' + (x === dau ? 'on' : '') + '">' + x + '</button>').join('');
+  $('dau').innerHTML = DAU().map(x => '<button data-dau="' + x + '" class="' + (x === dau ? 'on' : '') + '">' + x + '</button>').join('');
 }
 // Ô nhập chỉ có đầu biển (chưa gõ số) = trống
 const rong = () => { const g = gon($('bien').value); return !g || (S.dau !== 'Khác' && g === gon(S.dau)); };
@@ -182,7 +191,7 @@ function hien(man) {
 async function dangNhap() {
   $('loi-dn').textContent = ''; $('nut-dn').disabled = true;
   try {
-    const r = await goi('dangNhap', 'BAOVE', $('mk').value);
+    const r = await goi('dangNhap', TK, $('mk').value);
     if (r.meta.vai !== 'baove') { $('loi-dn').textContent = 'Trang này dành cho Bảo vệ. Tài khoản khác dùng trang tra cứu.'; }
     else { PHIEN = { token: r.token, ma: r.ma, het: r.het }; try { localStorage.setItem(KHOA, JSON.stringify(PHIEN)); } catch (e) {} $('mk').value = ''; hien('bv'); }
   } catch (e) { $('loi-dn').textContent = e.message; }
@@ -192,7 +201,7 @@ function thoat() { PHIEN = null; try { localStorage.removeItem(KHOA); } catch (e
 
 async function tai() { const d = await goiP('xrDanhSach'); if (d) { S.d = d; ve(); } }
 // Ghi xong: thông báo kèm nút Hủy ngay (đánh giá giao diện 12/12/2026: bấm nhầm không phải mở mục Hôm nay)
-const dat = (d, bao, huy) => { if (!d) return; if (d.goiY) { S.goiY = d.goiY; veGoiY(); return; } S.d = d; S.form = null; S.goiY = []; datDau('79A-');
+const dat = (d, bao, huy) => { if (!d) return; if (d.goiY) { S.goiY = d.goiY; veGoiY(); return; } S.d = d; S.form = null; S.goiY = []; datDau(dau0());
   // Ghi bù: ghi xong xóa giờ, xe sau phải nhập giờ trên giấy của xe đó (phản biện 16/12/2026: quên Thoát, mọi lần ghi sau mang giờ cũ)
   if (S.bu) { S.bu.gio = ''; $('bu').dataset.ve = '-'; }
   // Xe ra bấm lại trong 5 phút: máy chủ không ghi thêm, báo dòng đã có
@@ -290,7 +299,7 @@ async function kiemKe(viec, bien, nhom, xacNhan) {
   khoa(true); const d = await goiP('cxKiemKe', viec, bien || '', nhom || '', !!xacNhan); khoa(false); CHO_MS = 30000;
   // Máy chủ hỏi lại (kiểm kê lại trong 20 ngày, bấm Có chưa tới nửa danh sách, biển 4 số lạ)
   if (d && d.hoi) { if (confirm(d.hoi)) kiemKe(viec, bien, nhom, true); return; }
-  if (d) { S.d = d; if (viec === 'co' && !S.d.xe.some(x => gon(x.b) === gon(bien))) datDau('79A-'); $('bao').textContent = viec === 'chot' ? 'Đã chốt kiểm kê: ' + d.xe.length + ' xe trong xưởng.' : ''; ve(); }
+  if (d) { S.d = d; if (viec === 'co' && !S.d.xe.some(x => gon(x.b) === gon(bien))) datDau(dau0()); $('bao').textContent = viec === 'chot' ? 'Đã chốt kiểm kê: ' + d.xe.length + ' xe trong xưởng.' : ''; ve(); }
 }
 
 // Số giờ lần kiểm kê đang mở (phản biện 15/12/2026: quên chốt thì danh sách ở chế độ kiểm kê nhiều ngày)
@@ -299,7 +308,7 @@ const kkGioMo = () => S.d && S.d.kk ? (Date.now() - new Date(S.d.kk.bd.replace('
 function ve() {
   const d = S.d, kk = d.kk, q = !rong();
   veBu();
-  $('cn').textContent = d.cn;
+  $('cn').textContent = d.cn; document.title = 'Ra vào cổng – ' + (TEN_CN[d.cn] || d.cn);
   // Đếm trên xe cần kiểm (không ra tạm, vào trước lúc bắt đầu); xe thêm đếm riêng (phản biện 16/12/2026: số cũ có thể vượt 100%)
   const canKiem = kk ? d.xe.filter(x => !x.tam && !vaoSauKK(x)) : [], soCo = canKiem.filter(x => x.kk).length;
   $('kk').innerHTML = kk ? '<div class="kk">Đang kiểm kê (từ ' + ngayNgan(kk.bd) + ' ' + esc(kk.bd.slice(11)) + '): đã thấy <b>' + soCo + '/' + canKiem.length
@@ -400,9 +409,11 @@ document.addEventListener('click', async e => {
 (async () => {
   try { PHIEN = JSON.parse(localStorage.getItem(KHOA)); } catch (e) {}
   // Bảo vệ đã đăng nhập ở trang tra cứu (bản cũ): dùng luôn phiên đó
-  if (!PHIEN) try { const p = JSON.parse(localStorage.getItem('gtgt')); if (p && p.ma === 'BAOVE') { PHIEN = p; localStorage.setItem(KHOA, JSON.stringify(p)); } } catch (e) {}
+  if (!PHIEN) try { const p = JSON.parse(localStorage.getItem('gtgt')); if (p && p.ma === TK) { PHIEN = p; localStorage.setItem(KHOA, JSON.stringify(p)); } } catch (e) {}
   if (PHIEN && PHIEN.het < Date.now()) PHIEN = null;
-  datDau('79A-');
+  // Link ghi tài khoản khác phiên đang lưu: đăng nhập lại đúng tài khoản
+  if (PHIEN && TK_URL && PHIEN.ma !== TK_URL) PHIEN = null;
+  datDau(dau0());
   hien(PHIEN ? 'bv' : 'dn');
 })();
 </script>

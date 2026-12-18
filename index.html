@@ -605,7 +605,8 @@ function luuPhien(p) { PHIEN = p; try { localStorage.setItem(KHOA_PHIEN, JSON.st
 function hien(man) {
   if (man === 'tra' && META.vai === 'letan') man = 'lt';
   // Bảo vệ dùng trang riêng bv.html (Cổng xe, người dùng chốt 12/12/2026)
-  if (man !== 'dn' && META && META.vai === 'baove') { location.href = 'bv.html'; return; }
+  // Bảo vệ chi nhánh khác (BAOVEPY…): bv.html?tk=<mã> (18/12/2026)
+  if (man !== 'dn' && META && META.vai === 'baove') { location.href = 'bv.html' + (PHIEN && PHIEN.ma && PHIEN.ma !== 'BAOVE' ? '?tk=' + encodeURIComponent(PHIEN.ma) : ''); return; }
   if (man === 'tra' && META.vai === 'baocao') man = 'bc';
   $('man-dn').hidden = man !== 'dn'; $('man-tra').hidden = man !== 'tra'; $('man-lt').hidden = man !== 'lt'; $('man-bc').hidden = man !== 'bc';
   $('thoat').hidden = man === 'dn';
@@ -1203,7 +1204,7 @@ function veBcXr(d) {
   const thu = { chua: 0, mo: 1, sau: 2, cho: 3, du: 4, moi: 5 };
   const cong = t.cong.slice().sort((a, b) => thu[a.dc.kq] - thu[b.dc.kq] || (a.gio < b.gio ? -1 : 1));
   const LENH = { co: 'Có', cho: '<span class="mo">chờ DMS</span>', khong: do_('Không có lệnh'), moi: '<span class="dash">–</span>' };
-  const vaoKL = t.vao.filter(r => r.vk.lenh === 'khong').length, vaoKLt = t.vao.filter(r => r.nhom !== 'Xe mới' && !r.vk.leTan).length;
+  const vaoKL = t.vao.filter(r => r.vk.lenh === 'khong').length, vaoKLt = t.vao.filter(r => r.nhom !== 'Xe mới' && r.vk.leTan === false).length;
   const vao = t.vao.slice().sort((a, b) => (a.vk.lenh === 'khong' ? 0 : 1) - (b.vk.lenh === 'khong' ? 0 : 1) || (a.gio < b.gio ? -1 : 1));
   const chuaDu = d.den && d.ngay >= d.den, thieu = t.thieu, tamQua = d.dangTam.filter(r => r.qua).length;
   // Máy chủ bản cũ (chưa dán Code.gs mới) không có các trường này: hiện "–" thay vì lỗi
@@ -1236,7 +1237,7 @@ function veBcXr(d) {
       cong.map(r => [esc(r.gio), esc(r.b), esc(r.m), dc(r), lenh(r), [r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '', bu(r)].filter(Boolean).join(', ')]), [], 20, 'Không có xe ra cổng.'),
       'Ghi bù: bảo vệ mất mạng, ghi giấy rồi nhập lại; giờ là giờ trên giấy.')
     + the('Xe vào ngày ' + ngayVN(d.ngay), bang(['Giờ', 'Biển số', 'Loại', 'Lệnh DMS', 'Lễ tân'],
-      vao.map(r => [esc(r.gio) + (bu(r) ? ' <span class="mo">' + bu(r) + '</span>' : ''), esc(r.b), esc(r.nhom), LENH[r.vk.lenh], r.nhom === 'Xe mới' ? '<span class="dash">–</span>' : r.vk.leTan ? 'Có' : '<span class="mo">chưa tiếp nhận</span>']), [], 20, 'Không có xe vào.'),
+      vao.map(r => [esc(r.gio) + (bu(r) ? ' <span class="mo">' + bu(r) + '</span>' : ''), esc(r.b), esc(r.nhom), LENH[r.vk.lenh], r.nhom === 'Xe mới' || r.vk.leTan === null ? '<span class="dash">–</span>' : r.vk.leTan ? 'Có' : '<span class="mo">chưa tiếp nhận</span>']), [], 20, 'Không có xe vào.'),
       'Lệnh DMS: có lệnh mở từ 1 ngày trước tới 2 ngày sau khi xe vào. Xe vào không có lệnh cần hỏi lý do (sửa ngoài sổ, xe gửi…). Lễ tân: có nhập trên màn hình Lễ tân trong ngày hoặc ngày hôm sau' + (vaoKLt ? ' (' + vaoKLt + ' xe chưa tiếp nhận)' : '') + '.')
     + the('Ra tạm ngày ' + ngayVN(d.ngay), bang(['Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Vào lại', 'Thời gian'],
       t.tam.map(r => [esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.vaoLai ? esc(r.vaoLai.slice(11)) + (r.vaoLai.slice(0, 10) !== r.ngay ? ' ' + ngayNgan(r.vaoLai) : '') : do_('chưa về'),
