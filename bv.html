@@ -85,7 +85,7 @@
     <!-- Chỉ bảo vệ dùng link này (người dùng chốt 12/12/2026): tài khoản theo link (bv.html = BAOVE NT, ?tk=BAOVEPY = PY), chỉ nhập mật khẩu; đăng nhập giữ 30 ngày (PHIEN_GIO trong Code.gs) -->
     <input id="ma" value="BAOVE" autocomplete="username" hidden>
     <script>document.getElementById('ma').value = (new URLSearchParams(location.search).get('tk') || 'BAOVE').toUpperCase();</script>
-    <input id="mk" type="password" inputmode="numeric" placeholder="Mật khẩu" autocomplete="current-password" autofocus>
+    <input id="mk" type="password" inputmode="numeric" autocapitalize="none" placeholder="Mật khẩu" autocomplete="current-password" autofocus>
     <button class="btn chinh" id="nut-dn">Đăng nhập</button>
     <div class="loi" id="loi-dn"></div>
   </section>
@@ -115,6 +115,9 @@ const KHOA = 'gtgt_bv';
 const TK_URL = (new URLSearchParams(location.search).get('tk') || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 const TK = TK_URL || 'BAOVE';
 const TEN_CN = { NT: 'Nha Trang', PY: 'Phú Yên' };
+// Bảo vệ PY: mỗi người một mật khẩu chữ (bv1, bv2…; người dùng chốt 18/12/2026) → bàn phím chữ; tên người nằm cuối phiên (mã.hết hạn.ký.người)
+if (TK !== 'BAOVE') document.addEventListener('DOMContentLoaded', () => { $('mk').inputMode = 'text'; });
+const nguoiPhien = () => (PHIEN && String(PHIEN.token || '').split('.')[3]) || '';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const gon = s => String(s || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
@@ -308,7 +311,7 @@ const kkGioMo = () => S.d && S.d.kk ? (Date.now() - new Date(S.d.kk.bd.replace('
 function ve() {
   const d = S.d, kk = d.kk, q = !rong();
   veBu();
-  $('cn').textContent = d.cn; document.title = 'Ra vào cổng – ' + (TEN_CN[d.cn] || d.cn);
+  $('cn').textContent = d.cn + (nguoiPhien() ? ' · ' + nguoiPhien() : ''); document.title = 'Ra vào cổng – ' + (TEN_CN[d.cn] || d.cn);
   // Đếm trên xe cần kiểm (không ra tạm, vào trước lúc bắt đầu); xe thêm đếm riêng (phản biện 16/12/2026: số cũ có thể vượt 100%)
   const canKiem = kk ? d.xe.filter(x => !x.tam && !vaoSauKK(x)) : [], soCo = canKiem.filter(x => x.kk).length;
   $('kk').innerHTML = kk ? '<div class="kk">Đang kiểm kê (từ ' + ngayNgan(kk.bd) + ' ' + esc(kk.bd.slice(11)) + '): đã thấy <b>' + soCo + '/' + canKiem.length
