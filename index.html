@@ -424,11 +424,38 @@
   .xt-nhom { display: grid; gap: 6px; margin: 12px 0 8px; max-width: 560px; }
   .xt-nhom .h { display: grid; grid-template-columns: 110px minmax(0, 1fr) 44px; align-items: center; gap: 10px; font-size: var(--fs-2); }
   .xt-nhom .cot { height: 14px; background: var(--line); border-radius: 3px; overflow: hidden; }
-  .xt-nhom .cot i { display: block; height: 100%; background: var(--accent); }
-  .xt-nhom .cam .cot i { background: #e8a33d; }
-  .xt-nhom .do .cot i { background: var(--red); }
+  .xt-nhom .cot i { display: block; height: 100%; }
   .xt-nhom .h b { font-weight: 500; text-align: right; }
   .xt-nut { display: flex; gap: 8px; flex-wrap: wrap; }
+  .xt-loc { display: inline-flex; gap: 4px; margin-right: 8px; }
+  .xt-nut .btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  /* Dashboard Cổng xe (người dùng chốt 18/12/2026) */
+  .xr-dau { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
+  .xr-dau h2 { margin: 0; font-size: var(--fs-5); font-weight: 500; }
+  .xr-dau .mo { font-size: var(--fs-1); }
+  .bc-so.xr-so { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .bc-so.xr-so4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  @media (max-width: 760px) { .bc-so.xr-so, .bc-so.xr-so4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .bc-so .phu { font-size: var(--fs-1); color: var(--muted); margin-top: 2px; }
+  .xr-bd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+  .xr-bd .card { margin-bottom: 0; }
+  @media (max-width: 900px) { .xr-bd { grid-template-columns: minmax(0, 1fr); } }
+  .xr-cg { display: flex; gap: 14px; font-size: var(--fs-1); color: var(--muted); margin-top: 6px; }
+  .xr-cg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+  i.sc { background: var(--accent); } i.moi { background: #3bc9db; } i.ra { background: #a5b4fc; }
+  .xr-bd .xt-nhom { max-width: none; }
+  .xt-nhom .cot { display: flex; }
+  .xt-nhom .cot i { flex: none; }
+  .xt-nhom span.cam { color: var(--amber); font-weight: 500; } .xt-nhom span.do { color: var(--red); font-weight: 500; }
+  .xr-cot { display: flex; gap: 4px; align-items: flex-end; margin-top: 12px; }
+  .xr-cot .c { flex: 1; min-width: 0; text-align: center; font-size: 11px; line-height: 1.3; }
+  .xr-cot .t { height: 120px; display: flex; gap: 2px; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+  .xr-cot .t i { width: 40%; max-width: 14px; border-radius: 2px 2px 0 0; min-height: 1px; }
+  .xr-cot span { display: block; white-space: nowrap; overflow: hidden; }
+  .xr-h { font-size: var(--fs-3); font-weight: 500; margin: 18px 0 8px; }
+  @media (max-width: 760px) { .xr-cot .c span.mo { display: none; } }
+  /* điện thoại (GĐDV xem dashboard): nút mục xuống dòng, bảng rộng cuộn trong thẻ thay vì đẩy cả trang tràn ngang */
+  @media (max-width: 760px) { #bc-muc { flex-wrap: wrap; margin-left: 0; } #bc-nd .card { overflow-x: auto; } }
   #in-gc { display: none; }
   @media print {
     body.dang-in > *:not(#in-gc) { display: none !important; }
@@ -669,7 +696,7 @@ async function dangNhap() {
   $('loi-dn').textContent = ''; $('nut-dn').disabled = true;
   try {
     const r = await goi('dangNhap', $('ma').value, $('mk').value);
-    META = r.meta; luuPhien({ token: r.token, ma: r.ma, het: r.het }); $('mk').value = ''; hien(NHUNG ? 'bc' : 'tra');
+    META = r.meta; luuPhien({ token: r.token, ma: r.ma, het: r.het }); $('mk').value = ''; hien(NHUNG ? 'bc' : META.moDau || 'tra');
   } catch (e) { $('loi-dn').textContent = e.message; }
   $('nut-dn').disabled = false;
 }
@@ -1312,25 +1339,56 @@ function veBcXr(d) {
   // Xe trong xưởng hiện tại, nhóm theo số ngày nằm xưởng (người dùng chốt 18/12/2026). Máy chủ bản cũ không có dsTrong → giữ bảng "quá N ngày"
   BC.xr = d;
   const xt = d.dsTrong || null, qua7 = xt ? xt.filter(x => x.ngay > XT_CAM).length : 0;
+  // Dashboard đầu trang (người dùng chốt 18/12/2026): Kế toán, GĐDV đăng nhập là thấy tình trạng xe ra vào, xe trong xưởng
+  // (sửa chữa / xe mới), biểu đồ số ngày nằm xưởng, xe vào/ra 14 ngày; phần đối chiếu gom vào "Cần kiểm tra"
+  const laMoi = x => x.nhom === 'Xe mới', loc = BC.xtLoc || 'tat';
+  const soSc = xt ? xt.filter(x => !laMoi(x)).length : 0, soMoiT = xt ? xt.length - soSc : 0;
+  const tach = ds => 'Sửa chữa ' + ds.filter(r => !laMoi(r)).length + ' · Xe mới ' + ds.filter(laMoi).length;
+  const o2 = (nhan, so, van, phu) => '<div><div class="nhan">' + nhan + (van ? ' ' + tag(van, 'do') : '') + '</div><div class="so">' + so + '</div>' + (phu ? '<div class="phu">' + phu + '</div>' : '') + '</div>';
+  const chuaTT = dem('chua') + dem('mo'), ctyN = (d.ctyNgoai || []).length;
   const theTrong = !xt ? '' : (() => {
-    const nhom = XT_NHOM(d.lauNgay).map(g => Object.assign({ n: xt.filter(x => x.ngay !== null && x.ngay >= g.tu && x.ngay <= g.den).length }, g));
-    const chuaRo = xt.filter(x => x.ngay === null).length, max = Math.max(1, ...nhom.map(g => g.n), chuaRo);
-    const cot = (ten, n, kieu) => '<div class="h ' + kieu + '"><span>' + ten + '</span><div class="cot"><i style="width:' + (n / max * 100).toFixed(1) + '%"></i></div><b>' + n + '</b></div>';
-    return '<div class="card"><div class="dau-card"><h2 class="card-title">' + (++stt) + '. Xe trong xưởng hiện tại: ' + xt.length + ' xe</h2>'
-      + '<div class="xt-nut"><button class="btn" data-xr-excel>Tải Excel</button><button class="btn" data-xr-in>In giao ca</button></div></div>'
-      + '<div class="xt-nhom">' + nhom.map(g => cot(g.ten, g.n, g.kieu)).join('') + (chuaRo ? cot('Chưa rõ ngày vào', chuaRo, '') : '') + '</div>'
+    const xtLoc = xt.filter(x => loc === 'tat' || (loc === 'moi') === laMoi(x));
+    return '<div class="card"><div class="dau-card"><h2 class="card-title">' + (++stt) + '. Danh sách xe trong xưởng</h2>'
+      + '<div class="xt-nut"><span class="xt-loc">' + [['tat', 'Tất cả', xt.length], ['dv', 'Sửa chữa', soSc], ['moi', 'Xe mới', soMoiT]]
+        .map(([k, ten, n]) => '<button class="btn' + (k === loc ? ' on' : '') + '" data-xt-loc="' + k + '">' + ten + ' (' + n + ')</button>').join('') + '</span>'
+      + '<button class="btn" data-xr-excel>Tải Excel</button><button class="btn" data-xr-in>In giao ca</button></div></div>'
       + '<div class="bc-chu">Theo sổ cổng tới lúc mở trang (không theo ngày đang chọn). Xe nằm lâu nhất lên đầu; cam: quá ' + XT_CAM + ' ngày, đỏ: quá ' + d.lauNgay + ' ngày. Lệnh DMS còn mở theo dữ liệu DMS gần nhất.</div>'
-      + bang(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Lệnh DMS còn mở', 'Ghi chú'], xt.map(x => [esc(x.b), esc(x.m), esc(x.nhom), x.vao ? ngayNgan(x.vao) + ' <span class="mo">' + esc(x.vao.slice(11)) + '</span>' : '<span class="dash">–</span>',
+      + bang(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Lệnh DMS còn mở', 'Ghi chú'], xtLoc.map(x => [esc(x.b), esc(x.m), laMoi(x) ? 'Xe mới' : 'Sửa chữa', x.vao ? ngayNgan(x.vao) + ' <span class="mo">' + esc(x.vao.slice(11)) + '</span>' : '<span class="dash">–</span>',
         x.ngay === null ? '<span class="dash">–</span>' : x.ngay > d.lauNgay ? tag(x.ngay, 'do') : x.ngay > XT_CAM ? tag(x.ngay, 'cam') : x.ngay,
-        x.ro ? esc(x.ro) + (x.ttDms ? ' <span class="mo">' + esc(x.ttDms) + '</span>' : '') : '<span class="dash">–</span>', xtGhi(x)]), [4], 15, 'Không có xe trong xưởng.') + '</div>';
+        x.ro ? esc(x.ro) + (x.ttDms ? ' <span class="mo">' + esc(x.ttDms) + '</span>' : '') : '<span class="dash">–</span>', xtGhi(x)]), [4], 15, 'Không có xe.') + '</div>';
   })();
-  $('bc-nd').innerHTML = '<div class="bc-so bc-so7">' + o('Xe vào', t.vao.length, vaoKL ? vaoKL + ' không lệnh' : '')
-    + o('Xe ra cổng', t.cong.length, dem('chua') + dem('mo') ? (dem('chua') + dem('mo')) + ' chưa đủ TT' : '')
+  const dash = !xt ? '' : (() => {
+    const nhom = XT_NHOM(d.lauNgay).map(g => { const ds = xt.filter(x => x.ngay !== null && x.ngay >= g.tu && x.ngay <= g.den); return Object.assign({ sc: ds.filter(x => !laMoi(x)).length, moi: ds.filter(laMoi).length }, g); });
+    const chuaRo = xt.filter(x => x.ngay === null);
+    if (chuaRo.length) nhom.push({ ten: 'Chưa rõ ngày vào', kieu: '', sc: chuaRo.filter(x => !laMoi(x)).length, moi: chuaRo.filter(laMoi).length });
+    const mx = Math.max(1, ...nhom.map(g => g.sc + g.moi)), pt = n => (n / mx * 100).toFixed(1) + '%';
+    const xh = d.xuHuong.slice(-14), mc = Math.max(1, ...xh.map(x => Math.max(x.vao, x.ra))), cao = n => (n / mc * 100).toFixed(1) + '%';
+    const qua15 = xt.filter(x => x.ngay > d.lauNgay).length, nVao = ngayNgan(d.ngay);
+    return '<div class="xr-dau"><h2>Tình trạng xe – Hyundai ' + esc(TEN_CN[d.cn] || d.cn) + '</h2><span class="mo">Xe trong xưởng tính tới lúc mở trang; xe vào, ra theo ngày ' + ngayVN(d.ngay) + '</span></div>'
+      + '<div class="bc-so xr-so">'
+      + o2('Xe trong xưởng', xt.length, '', 'Sửa chữa ' + soSc + ' · Xe mới ' + soMoiT)
+      + o2('Nằm xưởng quá ' + XT_CAM + ' ngày', qua7, qua15 ? qua15 + ' quá ' + d.lauNgay + ' ngày' : '', xt.length ? Math.round(qua7 / xt.length * 100) + '% xe trong xưởng' : '')
+      + o2('Xe vào ' + nVao, t.vao.length, vaoKL ? vaoKL + ' không lệnh' : '', tach(t.vao))
+      + o2('Xe ra cổng ' + nVao, t.cong.length, chuaTT ? chuaTT + ' chưa đủ TT' : '', tach(t.cong))
+      + o2('Đang ra ngoài', d.dangTam.length + ctyN, tamQua ? tamQua + ' quá ' + d.tamGio + ' giờ' : '', 'Ra tạm ' + d.dangTam.length + (d.coCty ? ' · Xe công ty ' + ctyN : '')) + '</div>'
+      + '<div class="xr-bd"><div class="card"><h2 class="card-title">Xe trong xưởng theo số ngày nằm</h2><div class="xr-cg"><span><i class="sc"></i>Sửa chữa</span><span><i class="moi"></i>Xe mới</span></div>'
+      + '<div class="xt-nhom">' + nhom.map(g => '<div class="h"><span class="' + g.kieu + '">' + g.ten + '</span><div class="cot"><i class="sc" style="width:' + pt(g.sc) + '"></i><i class="moi" style="width:' + pt(g.moi) + '"></i></div><b>' + (g.sc + g.moi) + '</b></div>').join('') + '</div></div>'
+      + '<div class="card"><h2 class="card-title">Xe vào, ra cổng ' + xh.length + ' ngày gần nhất</h2><div class="xr-cg"><span><i class="sc"></i>Vào</span><span><i class="ra"></i>Ra cổng</span></div>'
+      + (xh.length ? '<div class="xr-cot">' + xh.map(x => '<div class="c" title="' + ngayVN(x.ngay) + ': vào ' + x.vao + ', ra ' + x.ra + '"><div class="t"><i class="sc" style="height:' + cao(x.vao) + '"></i><i class="ra" style="height:' + cao(x.ra) + '"></i></div><span>' + ngayNgan(x.ngay) + '</span><span class="mo">' + x.vao + '·' + x.ra + '</span></div>').join('') + '</div>' : '<p class="mo">Chưa có dữ liệu.</p>')
+      + '</div></div>'
+      + '<h3 class="xr-h">Cần kiểm tra (đối chiếu DMS, lễ tân) ngày ' + ngayVN(d.ngay) + '</h3><div class="bc-so xr-so4">'
+      + o('Ra cổng chưa đủ thanh toán', chuaTT, chuaTT ? 'kiểm tra' : '')
+      + o('Lệnh DMS, bảo vệ không ghi vào', kv === null ? '–' : kv.length, kv && kv.length ? 'kiểm tra' : '')
+      + o('Đã thanh toán, chưa ghi ra', thieu === null ? '–' : thieu.length, thieu && thieu.length ? 'kiểm tra' : '')
+      + o('Lễ tân ↔ cổng khớp', tlKhop === null ? '–' : tlKhop + '%', lkc && lkc.length ? lkc.length + ' lễ tân có, cổng không' : '') + '</div>';
+  })();
+  $('bc-nd').innerHTML = (dash || '<div class="bc-so bc-so7">' + o('Xe vào', t.vao.length, vaoKL ? vaoKL + ' không lệnh' : '')
+    + o('Xe ra cổng', t.cong.length, chuaTT ? chuaTT + ' chưa đủ TT' : '')
     + o('Đang ra tạm', d.dangTam.length, tamQua ? tamQua + ' quá ' + d.tamGio + ' giờ' : '')
-    + o('Xe trong xưởng' + (d.dangTam.length ? ' (gồm ra tạm)' : ''), d.soTrong, [d.soMoi ? 'gồm ' + d.soMoi + ' xe mới' : '', xt ? (qua7 ? qua7 + ' quá ' + XT_CAM + ' ngày' : '') : d.lau.length ? d.lau.length + ' quá ' + d.lauNgay + ' ngày' : ''].filter(Boolean).join(', '))
+    + o('Xe trong xưởng' + (d.dangTam.length ? ' (gồm ra tạm)' : ''), d.soTrong, [d.soMoi ? 'gồm ' + d.soMoi + ' xe mới' : '', d.lau.length ? d.lau.length + ' quá ' + d.lauNgay + ' ngày' : ''].filter(Boolean).join(', '))
     + o('Lệnh DMS, bảo vệ không ghi vào', kv === null ? '–' : kv.length, kv && kv.length ? 'kiểm tra' : '')
     + o('Đã thanh toán, chưa ghi ra', thieu === null ? '–' : thieu.length, thieu && thieu.length ? 'kiểm tra' : '')
-    + o('Lễ tân ↔ cổng khớp', tlKhop === null ? '–' : tlKhop + '%', lkc && lkc.length ? lkc.length + ' lễ tân có, cổng không' : '') + '</div>'
+    + o('Lễ tân ↔ cổng khớp', tlKhop === null ? '–' : tlKhop + '%', lkc && lkc.length ? lkc.length + ' lễ tân có, cổng không' : '') + '</div>')
     + ((d.loiNguon || []).length ? '<div class="bc-chu t-do"><b>Nguồn dữ liệu lỗi:</b> ' + d.loiNguon.map(esc).join(' ') + '</div>' : '')
     + '<div class="bc-chu">Bảo vệ ghi xe vào, ra thực tế tại cổng (xe khách dịch vụ, xe mới' + (d.coCty ? '; xe lái thử, công vụ ghi riêng' : '') + '). Thanh toán đối chiếu với file Doanh thu DMS (dữ liệu đến ' + ngayVN(d.den)
     + ((d.dlLuc || d.capNhat) ? ', DMS lúc ' + esc((d.dlLuc || d.capNhat).slice(11)) + ' ' + ngayVN((d.dlLuc || d.capNhat).slice(0, 10)) : '') + '); đủ điều kiện: có lệnh thanh toán trong ' + d.ttNgay + ' ngày tới ngày ra và DMS không còn lệnh mở của lần vào đó.'
@@ -2265,6 +2323,8 @@ $('bc-nd').onclick = e => {
   const a = e.target.closest('[data-nb]');
   if (a) { e.preventDefault(); hien('tra'); $('bien').value = a.dataset.nb; traCuu(a.dataset.nb); }
   if (e.target.closest('[data-ngau-nhien]')) { e.preventDefault(); veNgauNhien(); }
+  const xl = e.target.closest('[data-xt-loc]');
+  if (xl) { BC.xtLoc = xl.dataset.xtLoc; veBcXr(BC.xr); return; }
   const xe = e.target.closest('[data-xr-excel]');
   if (xe) xrExcel(BC.xr, xe);
   if (e.target.closest('[data-xr-in]')) xrInGc(BC.xr);
@@ -2294,7 +2354,7 @@ $('thoat').onclick = thoat;
   try { PHIEN = JSON.parse(localStorage.getItem(KHOA_PHIEN)) || JSON.parse(sessionStorage.getItem(KHOA_PHIEN)); } catch (e) {}
   if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) return hetPhien();
   if (PHIEN) {
-    try { META = await goi('layMeta', PHIEN.token); return hien(NHUNG ? 'bc' : 'tra'); } catch (e) { PHIEN = null; }
+    try { META = await goi('layMeta', PHIEN.token); return hien(NHUNG ? 'bc' : META.moDau || 'tra'); } catch (e) { PHIEN = null; }
   }
   // Nhúng trong tab 3 trang BH: chỉ dùng phiên đăng nhập BH, không có ô đăng nhập riêng (chốt 30/11, bỏ hẳn 03/12/2026)
   if (NHUNG) return vaoBH();
