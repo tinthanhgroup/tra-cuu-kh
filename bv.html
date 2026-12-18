@@ -227,13 +227,23 @@ function xeChon() {
   return rong() ? null : S.d.xe.find(x => gon(x.b) === q) || null;
 }
 
+// Xe công ty (lái thử, công vụ; người dùng chốt 18/12/2026): danh sách riêng, Ra = ra ngoài (lý do, người lái), Về = vào lại
+const ctyTim = v => ((S.d && S.d.cty) || []).find(x => gon(x.b) === gon(v)) || null;
+function moCty(c) {
+  if (S.bu) { $('loi').textContent = 'Ghi bù chỉ dùng cho Xe vào, Xe ra. Xe công ty ra ngoài: thoát ghi bù rồi ghi như thường.'; return; }
+  if (c.ra) { $('loi').textContent = 'Xe công ty ' + c.b + ' đang ra ngoài: bấm Về khi xe về.'; return; }
+  S.form = { b: c.b, lyDo: '', nguoi: '', cty: true }; veForm(); $('nguoi').focus();
+}
 async function xeVao(bien, nguon, xacNhan) {
   if (!bien && rong()) { $('loi').textContent = 'Nhập biển số xe vào.'; return; }
   bien = bien || $('bien').value;
+  const c = ctyTim(bien);
+  if (c && !c.ra) { $('loi').textContent = 'Xe ' + c.b + ' là xe công ty, đang ở đại lý: không ghi vào. Xe ra ngoài: bấm Ra ở mục Xe công ty.'; return; }
   const luc = lucBu(); if (luc === null) return;
   khoa(true); const d = await goiP('cxVao', bien, '', nguon || 'tay', !!xacNhan, luc); khoa(false);
   // Biển 4 số chưa từng vào xưởng: máy chủ hỏi lại (dễ là gõ thiếu số)
   if (d && d.hoi) { if (confirm(d.hoi)) xeVao(bien, nguon, true); return; }
+  if (c) { dat(d, d ? 'Đã ghi xe công ty ' + c.b + ' về.' : ''); return; }
   dat(d, d && !d.goiY ? 'Đã ghi ' + (luc ? 'bù ' : '') + 'xe vào ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + (luc ? ' (giờ trên giấy)' : '') + '.' : '', true);
 }
 // Nút Xe ra / Ra tạm (người dùng chốt 12/12/2026): chọn luôn xe đang trong xưởng — đúng biển, hoặc chỉ 1 xe khớp số đã gõ.
@@ -251,6 +261,7 @@ function chonRa(nut) {
 }
 async function xeRa(x) {
   const b = x ? x.b : $('bien').value.trim().toUpperCase();
+  if (!x && ctyTim(b)) { moCty(ctyTim(b)); return; }
   if (!x) {
     const c = chonRa('Ra');
     if (c === null) return;
@@ -263,6 +274,7 @@ async function xeRa(x) {
 }
 function moTam(x) {
   if (S.bu) { $('loi').textContent = 'Ghi bù chỉ dùng cho Xe vào, Xe ra. Ra tạm: thoát ghi bù rồi ghi như thường.'; return; }
+  if (!x && ctyTim($('bien').value)) { moCty(ctyTim($('bien').value)); return; }
   if (!x) {
     const c = chonRa('Tạm');
     if (c === null) return;
@@ -273,16 +285,16 @@ function moTam(x) {
 function veForm() {
   const f = S.form;
   if (!f) { $('form').innerHTML = ''; return; }
-  $('form').innerHTML = '<div class="form"><div>Ra tạm <b>' + esc(f.b) + '</b>. Chọn lý do:</div><div class="chip" style="margin:0">'
-    + S.d.lyDo.map(l => '<button data-ly="' + esc(l) + '" class="' + (l === f.lyDo ? 'on' : '') + '">' + esc(l) + '</button>').join('') + '</div>'
-    + '<input id="nguoi" placeholder="Người đưa xe ra (tên, bộ phận)" value="' + esc(f.nguoi) + '">'
-    + '<div class="nut3" style="grid-template-columns:1fr 1fr;margin:0"><button class="btn chinh" id="tam-ok">Ghi ra tạm</button><button class="btn" id="tam-thoi">Thôi</button></div></div>';
+  $('form').innerHTML = '<div class="form"><div>' + (f.cty ? 'Xe công ty <b>' + esc(f.b) + '</b> ra ngoài' : 'Ra tạm <b>' + esc(f.b) + '</b>') + '. Chọn lý do:</div><div class="chip" style="margin:0">'
+    + (f.cty ? S.d.lyDoCty || [] : S.d.lyDo).map(l => '<button data-ly="' + esc(l) + '" class="' + (l === f.lyDo ? 'on' : '') + '">' + esc(l) + '</button>').join('') + '</div>'
+    + '<input id="nguoi" placeholder="' + (f.cty ? 'Người lái (tên, bộ phận)' : 'Người đưa xe ra (tên, bộ phận)') + '" value="' + esc(f.nguoi) + '">'
+    + '<div class="nut3" style="grid-template-columns:1fr 1fr;margin:0"><button class="btn chinh" id="tam-ok">' + (f.cty ? 'Ghi ra ngoài' : 'Ghi ra tạm') + '</button><button class="btn" id="tam-thoi">Thôi</button></div></div>';
   $('nguoi').oninput = e => { f.nguoi = e.target.value; };
   $('tam-ok').onclick = async () => {
-    if (!f.lyDo) { $('loi').textContent = 'Chọn lý do ra tạm.'; return; }
-    if (!f.nguoi.trim()) { $('loi').textContent = 'Ghi tên người đưa xe ra.'; return; }
-    khoa(true); const d = await goiP('xrRa', f.b, 'tam', f.lyDo, f.nguoi, '', 'ds'); khoa(false);
-    dat(d, d ? 'Đã ghi ra tạm ' + f.b + '.' : '', true);
+    if (!f.lyDo) { $('loi').textContent = f.cty ? 'Chọn lý do ra ngoài.' : 'Chọn lý do ra tạm.'; return; }
+    if (!f.nguoi.trim()) { $('loi').textContent = f.cty ? 'Ghi tên người lái xe.' : 'Ghi tên người đưa xe ra.'; return; }
+    khoa(true); const d = await goiP('xrRa', f.b, 'tam', f.lyDo, f.nguoi, '', f.cty ? 'cty' : 'ds'); khoa(false);
+    dat(d, d ? (f.cty ? 'Đã ghi xe công ty ' + f.b + ' ra ngoài.' : 'Đã ghi ra tạm ' + f.b + '.') : '', true);
     veForm();
   };
   $('tam-thoi').onclick = () => { S.form = null; veForm(); };
@@ -322,7 +334,7 @@ function ve() {
   veGoiY(); veForm();
   const lau = d.lau;
   const tam = (q ? khop() : d.xe).filter(x => x.tam), ds = khop().filter(x => !x.tam).sort((a, b) => soBien(a.b) - soBien(b.b) || (a.b < b.b ? -1 : 1));
-  const tongTrong = d.xe.filter(x => !x.tam).length;
+  const tongTrong = d.xe.filter(x => !x.tam).length, soMoi = d.xe.filter(x => !x.tam && x.nhom === 'Xe mới').length;
   const phuXe = x => (x.nhom === 'Xe mới' ? '<span class="tag lam">Xe mới</span> ' : '') + esc(tenModel(x.m)) + (x.m ? ', ' : '')
     + (x.them ? 'có từ kiểm kê ' + ngayNgan(x.vao) : x.vao ? 'vào ' + (x.vao.slice(0, 10) === d.nay ? esc(x.vao.slice(11)) : ngayNgan(x.vao)) : 'chưa ghi vào')
     + (x.ngay > 0 ? ' <span class="' + (x.ngay > lau ? 'do' : '') + '">(' + x.ngay + ' ngày)</span>' : '');
@@ -335,8 +347,14 @@ function ve() {
     + '<div class="phu">' + esc(x.tam.lyDo) + ', ' + esc(x.tam.nguoi) + '</div><div class="phu">Ra ' + (x.tam.ngay !== d.nay ? ngayNgan(x.tam.ngay) + ' ' : '') + esc(x.tam.gio)
     + (x.tam.phut > d.tamGio * 60 ? ', <span class="do">đã đi ' + phutChu(x.tam.phut) + '</span>' : '') + '</div></div>'
     + '<span></span><button class="btn nho" data-vao-lai="' + esc(x.tam.id) + '">Vào lại</button></div>').join('') + '</div>';
+  const cty = d.cty || [];
+  if (cty.length) h += '<div class="nhom">Xe công ty (lái thử, công vụ)</div><div class="ds">' + cty.map(x => { const r = x.ra, qua = r && (d.ctyGio || {})[r.lyDo] && r.phut > d.ctyGio[r.lyDo] * 60;
+    return '<div class="h"><div style="min-width:0"><div class="bien">' + bienHien(x.b) + (r ? ' <span class="tag cam">Đang ra ngoài</span>' : '') + '</div><div class="phu">' + esc(tenModel(x.m))
+      + (r ? ', ' + esc(r.lyDo) + ', ' + esc(r.nguoi) : ', ở đại lý') + '</div>' + (r ? '<div class="phu">Ra ' + (r.ngay !== d.nay ? ngayNgan(r.ngay) + ' ' : '') + esc(r.gio)
+      + (qua ? ', <span class="do">đã đi ' + phutChu(r.phut) + '</span>' : '') + '</div>' : '') + '</div><span></span>'
+      + (r ? '<button class="btn nho chinh" data-cty-ve="' + esc(r.id) + '">Về</button>' : '<button class="btn nho" data-cty-ra="' + esc(x.b) + '">Ra</button>') + '</div>'; }).join('') + '</div>';
   // Số xe trong xưởng nổi rõ (người dùng 16/12/2026: luôn biết có bao nhiêu xe trong xưởng)
-  h += '<div class="nhom tong"><span>Xe trong xưởng: <b>' + tongTrong + '</b> xe' + (tam.length && !q ? ' (thêm ' + tam.length + ' đang ra tạm)' : '') + '</span>' + (q ? '<span>khớp ' + ds.length + '</span>' : '<span>xếp theo số biển</span>') + '</div>';
+  h += '<div class="nhom tong"><span>Xe trong xưởng: <b>' + tongTrong + '</b> xe' + (soMoi ? ' (' + soMoi + ' xe mới)' : '') + (tam.length && !q ? ' (thêm ' + tam.length + ' đang ra tạm)' : '') + '</span>' + (q ? '<span>khớp ' + ds.length + '</span>' : '<span>xếp theo số biển</span>') + '</div>';
   h += ds.length ? '<div class="ds">' + ds.map(x => '<div class="h' + (kk && x.kk ? ' co' : '') + '"><div style="min-width:0"><div class="bien">' + bienHien(x.b) + '</div><div class="phu">' + phuXe(x) + '</div></div>'
     + (kk ? '<button class="btn nho" data-ra="' + esc(x.b) + '">Ra</button>' + (vaoSauKK(x) && !x.kk ? '<span class="phu">vào sau</span>'
       : '<button class="btn nho' + (x.kk ? '' : ' chinh') + '" data-' + (x.kk ? 'bo' : 'co') + '="' + esc(x.b) + '">' + (x.kk ? 'Có ✓' : 'Có') + '</button>')
@@ -344,7 +362,7 @@ function ve() {
     : '<p class="mo">' + (q ? 'Không có xe khớp trong xưởng. Xe vừa tới: bấm Xe vào.' : 'Không có xe.') + '</p>';
   if (kk && kk.them.length) h += '<div class="nhom">Xe có mặt thêm khi kiểm kê (' + kk.them.length + ')</div><div class="ds">' + kk.them.map(x => '<div class="h co"><div><div class="bien">' + bienHien(x.b) + '</div><div class="phu">' + esc(tenModel(x.m)) + '</div></div><span></span><button class="btn nho" data-bo="' + esc(x.b) + '">Có ✓</button></div>').join('') + '</div>';
   if (d.homNay.length) h += '<details' + (S.moLs ? ' open' : '') + '><summary>Hôm nay (' + d.homNay.length + ')</summary><div class="ds">' + d.homNay.map(r => '<div class="h"><div style="min-width:0"><div class="bien">' + bienHien(r.b) + ' '
-    + ({ 'Vào': '<span class="tag xanh">Vào</span>', 'Ra cổng': '<span class="tag">Ra</span>', 'Ra tạm': '<span class="tag cam">Ra tạm' + (r.vaoLai ? ', đã về ' + esc(r.vaoLai.slice(11)) : '') + '</span>', 'Kiểm kê': '<span class="tag lam">Kiểm kê</span>' }[r.loai] || '')
+    + (r.nhom === 'Xe công ty' && r.loai === 'Ra tạm' ? '<span class="tag cam">Xe công ty ra' + (r.vaoLai ? ', đã về ' + esc(r.vaoLai.slice(11)) : '') + '</span>' : { 'Vào': '<span class="tag xanh">Vào</span>', 'Ra cổng': '<span class="tag">Ra</span>', 'Ra tạm': '<span class="tag cam">Ra tạm' + (r.vaoLai ? ', đã về ' + esc(r.vaoLai.slice(11)) : '') + '</span>', 'Kiểm kê': '<span class="tag lam">Kiểm kê</span>' }[r.loai] || '')
     + '</div><div class="phu">' + (r.ngay !== d.nay ? ngayNgan(r.ngay) + ' ' : '') + esc(r.gio) + (r.bu ? ' · ghi bù' : '') + (r.nguon === 'Nhập tay' && r.loai === 'Ra cổng' ? ' · chưa ghi vào' : '') + '</div></div><span></span>'
     + (r.huy ? '<button class="btn nho" data-huy="' + esc(r.id) + '">Hủy</button>' : '<span></span>') + '</div>').join('') + '</div></details>';
   h += '<div class="ghi">Kiểm kê gần nhất: ' + (d.lanKK ? ngayNgan(d.lanKK) + '/' + d.lanKK.slice(0, 4) : 'chưa có') + ' (mỗi tháng một lần).'
@@ -383,6 +401,8 @@ document.addEventListener('click', async e => {
   // Đang kiểm kê: nút Ra cạnh nút Có, hỏi lại (phản biện 16/12/2026: bấm Có liên tục dễ chạm nhầm Ra)
   else if (c('[data-ra]')) { const b = c('[data-ra]').dataset.ra; if (S.d.kk && !confirm('Ghi xe ' + b + ' RA CỔNG?')) return; xeRa(tim(b)); }
   else if (c('[data-tam]')) moTam(tim(c('[data-tam]').dataset.tam));
+  else if (c('[data-cty-ra]')) moCty(ctyTim(c('[data-cty-ra]').dataset.ctyRa));
+  else if (c('[data-cty-ve]')) { khoa(true); const d = await goiP('xrVaoLai', c('[data-cty-ve]').dataset.ctyVe); khoa(false); dat(d, 'Đã ghi xe công ty về.'); }
   else if (c('[data-vao-lai]')) { khoa(true); const d = await goiP('xrVaoLai', c('[data-vao-lai]').dataset.vaoLai); khoa(false); dat(d, 'Đã ghi xe vào lại.'); }
   else if (c('[data-huy]') && confirm('Hủy dòng ghi nhầm này?')) { khoa(true); const d = await goiP('xrHuy', c('[data-huy]').dataset.huy); khoa(false); dat(d, 'Đã hủy.'); }
   else if (c('[data-hen-het]')) { S.henHet = true; veGoiY(); }
