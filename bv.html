@@ -41,6 +41,7 @@
   .bao { color: var(--green); font-size: 13px; margin-top: 6px; display: flex; align-items: center; gap: 12px; }
   .bao .lien { padding: 10px 0; font-size: 14px; }
   .loi:empty, .bao:empty { display: none; }
+  .bao.dang { color: var(--muted, #6b7280); }
   .form { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
   .form b { font-weight: 500; }
   .kk { background: var(--amber-bg); border: 1px solid #f3d9a8; border-radius: var(--radius); padding: 12px 16px; margin-top: 8px; font-size: 14px; }
@@ -211,7 +212,14 @@ const dat = (d, bao, huy) => { if (!d) return; if (d.goiY) { S.goiY = d.goiY; ve
   if (d.trung) { bao = 'Xe này đã ghi ra lúc ' + d.trung + ', không ghi thêm.'; huy = false; }
   const r = huy && d.homNay[0];
   $('bao').innerHTML = esc(bao || '') + (r && r.huy ? '<button class="lien" data-huy="' + esc(r.id) + '">Hủy</button>' : ''); ve(); };
-const khoa = on => document.querySelectorAll('#man button').forEach(b => b.disabled = on);
+// Đang ghi: khóa nút và báo ngay "Đang ghi…" kèm số giây (Nhi PY báo 19/12/2026: bấm xe vào hồi lâu mới hiển thị, tưởng chưa ghi)
+const khoa = on => {
+  document.querySelectorAll('#man button').forEach(b => b.disabled = on);
+  clearInterval(S.dem);
+  if (on) { const t0 = Date.now(), b = $('bao'); b.className = 'bao dang'; b.textContent = 'Đang ghi, chờ chút…';
+    S.dem = setInterval(() => { b.textContent = 'Đang ghi, chờ chút… ' + Math.round((Date.now() - t0) / 1000) + ' giây'; }, 1000); }
+  else { $('bao').className = 'bao'; if (/^Đang ghi/.test($('bao').textContent)) $('bao').textContent = ''; }
+};
 
 // Xe trong xưởng khớp ô nhập (gõ vài số); không gõ thì cả danh sách (người dùng chốt 16/12/2026: bỏ bộ lọc Hôm nay/3/7 ngày,
 // danh sách luôn là toàn bộ xe trong xưởng, xếp theo dãy số biển)
