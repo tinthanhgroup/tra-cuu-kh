@@ -240,7 +240,9 @@ const ctyTim = v => ((S.d && S.d.cty) || []).find(x => gon(x.b) === gon(v)) || n
 function moCty(c) {
   if (S.bu) { $('loi').textContent = 'Ghi bù chỉ dùng cho Xe vào, Xe ra. Xe công ty ra ngoài: thoát ghi bù rồi ghi như thường.'; return; }
   if (c.ra) { $('loi').textContent = 'Xe công ty ' + c.b + ' đang ra ngoài: bấm Về khi xe về.'; return; }
-  S.form = { b: c.b, lyDo: 'Công vụ', nguoi: '', cty: true };   // xe công ty: mặc định Công vụ, không bắt chọn (người dùng chốt 19/12/2026) veForm(); $('nguoi').focus();
+  // Xe công ty không bắt chọn lý do (người dùng chốt 19/12/2026): mặc định Lái thử khách cho xe lái thử, Công vụ cho xe khác
+  S.form = { b: c.b, lyDo: /lái thử/i.test(c.m || '') ? 'Lái thử khách' : 'Công vụ', nguoi: '', cty: true };
+  veForm(); $('nguoi').focus();
 }
 async function xeVao(bien, nguon, xacNhan) {
   if (!bien && rong()) { $('loi').textContent = 'Nhập biển số xe vào.'; return; }
@@ -294,7 +296,7 @@ function moTam(x) {
 function veForm() {
   const f = S.form;
   if (!f) { $('form').innerHTML = ''; return; }
-  $('form').innerHTML = '<div class="form"><div>' + (f.cty ? 'Xe công ty <b>' + esc(f.b) + '</b> ra ngoài' : 'Ra tạm <b>' + esc(f.b) + '</b>') + (f.cty ? '. Lý do (mặc định Công vụ):' : '. Chọn lý do:') + '</div><div class="chip" style="margin:0">'
+  $('form').innerHTML = '<div class="form"><div>' + (f.cty ? 'Xe công ty <b>' + esc(f.b) + '</b> ra ngoài' : 'Ra tạm <b>' + esc(f.b) + '</b>') + (f.cty ? '. Lý do (mặc định ' + esc(f.lyDo) + '):' : '. Chọn lý do:') + '</div><div class="chip" style="margin:0">'
     + (f.cty ? S.d.lyDoCty || [] : S.d.lyDo).map(l => '<button data-ly="' + esc(l) + '" class="' + (l === f.lyDo ? 'on' : '') + '">' + esc(l) + '</button>').join('') + '</div>'
     + '<input id="nguoi" placeholder="' + (f.cty ? 'Người lái (tên, bộ phận)' : 'Người đưa xe ra (tên, bộ phận)') + '" value="' + esc(f.nguoi) + '">'
     + '<div class="nut3" style="grid-template-columns:1fr 1fr;margin:0"><button class="btn chinh" id="tam-ok">' + (f.cty ? 'Ghi ra ngoài' : 'Ghi ra tạm') + '</button><button class="btn" id="tam-thoi">Thôi</button></div></div>';
