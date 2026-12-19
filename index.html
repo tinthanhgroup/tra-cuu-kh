@@ -477,11 +477,13 @@
   .cv .card-title { margin-bottom: 0; }
   .cv-2 { margin-top: 4px !important; }
   /* Lịch tồn xưởng cuối ngày (19/12/2026) */
-  .cn-than { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; margin-top: 8px; }
-  .cn-so.xr-cn-so { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 8px; margin: 0; align-content: start; }
-  .cn-kk { grid-column: 1 / -1; }
+  .cn-than { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; }
+  .cn-so.xr-cn-so { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+  .cn-so > div { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; column-gap: 6px; }
+  .cn-so > div > .nhan { grid-column: 1 / -1; }
+  .cn-so > div > .mo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cn-so b { font-size: var(--fs-5); }
-  .cn-kk { font-size: var(--fs-1); color: var(--muted); }
+  .cn-kk { font-size: var(--fs-1); color: var(--muted); font-weight: 400; margin-left: 8px; }
   .cn-lich { cursor: default; min-width: 0; }
   .cn-lich-ten { font-size: var(--fs-1); color: var(--muted); margin-bottom: 2px; }
   .lc-gon .lc-dau { margin: 0 0 4px; gap: 4px; flex-wrap: nowrap; }
@@ -493,7 +495,7 @@
   .lc-gon .lc-o { min-height: 24px; padding: 1px 5px; flex-direction: row; align-items: baseline; justify-content: space-between; }
   .lc-gon .lc-ng { font-size: 11px; } .lc-gon .lc-kk { font-size: 9px; }
   .lc-gon .lc-so { font-size: var(--fs-2); }
-  @media (max-width: 760px) { .cn-than { grid-template-columns: minmax(0, 1fr); } .cn-so.xr-cn-so { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .cn-kk { grid-column: 1 / -1; } }
+  @media (max-width: 760px) { .cn-so > div > .mo { grid-column: 1 / -1; } .cn-so b { font-size: var(--fs-4); } .lc-gon .lc-dau { flex-wrap: wrap; } .lc-gon .lc-tb { flex-basis: 100%; margin-left: 0; } .lc-gon .lc-ten { white-space: nowrap; } }
   .lc-dau { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
   .lc-dau .btn { padding: 4px 12px; } .lc-cho { width: 38px; }
   .lc-ten { font-size: var(--fs-4); font-weight: 500; min-width: 120px; text-align: center; }
@@ -1462,11 +1464,12 @@ function veBcXrTong(kq, ds) {
   const so = (nhan, v, phu, van) => '<div><span class="nhan">' + nhan + '</span><div class="so-dong"><b>' + v + '</b>' + (van && v ? tag(van, 'do') : '') + '</div>' + (phu ? '<span class="mo">' + phu + '</span>' : '') + '</div>';
   // Khối chi nhánh gọn (người dùng chốt 19/12/2026: bỏ Quá 7 ngày, Cần kiểm tra – xem ở trang chi nhánh; cả trang vừa 1 màn hình laptop):
   // 4 số bên trái, lịch tồn xưởng bên phải
-  const theCn = tt.map(x => '<div class="card xr-cn" data-xr-cn="' + esc(x.cn) + '"><div class="dau-card"><h2 class="card-title">Hyundai ' + tenCn(x.cn) + '</h2><span class="o-xem">Xem chi tiết ›</span></div>'
+  const kkCn = x => '<span class="cn-kk">Kiểm kê: ' + (x.kkMo ? '<span class="t-do">đang kiểm kê' + (x.lanKK ? '' : ' đầu kỳ') + '</span>' : x.lanKK ? (x.kkQua ? '<span class="t-do">' + ngayNgan(x.lanKK) + ', quá 1 tháng</span>' : ngayNgan(x.lanKK)) : '<span class="t-do">chưa chốt đầu kỳ</span>') + '</span>';
+  // 4 chỉ số một hàng trên lịch (người dùng chốt 19/12/2026)
+  const theCn = tt.map(x => '<div class="card xr-cn" data-xr-cn="' + esc(x.cn) + '"><div class="dau-card"><h2 class="card-title">Hyundai ' + tenCn(x.cn) + ' ' + kkCn(x) + '</h2><span class="o-xem">Xem chi tiết ›</span></div>'
     + '<div class="cn-than"><div class="xr-cn-so cn-so">' + so('Trong xưởng', x.trong, x.moi ? 'gồm ' + x.moi + ' xe mới' : '') + so('Đang ra ngoài', x.ngoai, x.tamQua ? x.tamQua + ' ra tạm quá giờ' : '')
-    + so('Vào ' + nVao, x.vao) + so('Ra cổng ' + nVao, x.ra)
-    + '<div class="cn-kk">Kiểm kê: ' + (x.kkMo ? '<span class="t-do">đang kiểm kê' + (x.lanKK ? '' : ' đầu kỳ') + '</span>' : x.lanKK ? (x.kkQua ? '<span class="t-do">' + ngayNgan(x.lanKK) + ', quá 1 tháng</span>' : ngayNgan(x.lanKK)) : '<span class="t-do">chưa chốt đầu kỳ</span>') + '</div></div>'
-    + '<div class="cn-lich"><div class="cn-lich-ten" title="' + esc(lichGhi.replace(/<[^>]+>/g, '')) + '">Tồn xưởng cuối ngày (xe sửa chữa) ⓘ</div><div id="xr-lich-' + esc(x.cn) + '" class="lc-gon"><p class="mo">Đang tải…</p></div></div></div></div>').join('');
+    + so('Vào ' + nVao, x.vao) + so('Ra cổng ' + nVao, x.ra) + '</div>'
+    + '<div class="cn-lich" title="' + esc(lichGhi.replace(/<[^>]+>/g, '')) + '"><div id="xr-lich-' + esc(x.cn) + '" class="lc-gon"><p class="mo">Đang tải…</p></div></div></div></div>').join('');
   const cty = [].concat(...kq.map(d => (d.ctyDs || []).map(x => Object.assign({ cn: d.cn }, x))));
   const mocDms = d0.mocDms || '', dmsLuc = mocDms ? mocDms.slice(11, 16) + ' ' + ngayNgan(mocDms) : '';
   $('bc-nd').innerHTML = '<div class="xr-dau"><h2>Tình trạng xe – Toàn hệ thống</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
@@ -1508,7 +1511,7 @@ function veLich(cn) {
   }
   const c = st.chon && L.ngay[st.chon], co = Object.keys(L.ngay).filter(d => L.ngay[d]);
   const tb = co.length ? Math.round(co.reduce((s2, d) => s2 + L.ngay[d].n, 0) / co.length) : null;
-  el.innerHTML = '<div class="lc-dau"><button class="btn" data-lich-thang="' + cn + '|' + thangKe(-1) + '">‹</button><span class="lc-ten">Tháng ' + m + '/' + y + '</span>'
+  el.innerHTML = '<div class="lc-dau"><button class="btn" data-lich-thang="' + cn + '|' + thangKe(-1) + '">‹</button><span class="lc-ten">' + (el.classList.contains('lc-gon') ? 'Tồn xưởng cuối ngày · ' : '') + 'Tháng ' + m + '/' + y + (el.classList.contains('lc-gon') ? ' ⓘ' : '') + '</span>'
     + (L.thang < L.nay.slice(0, 7) ? '<button class="btn" data-lich-thang="' + cn + '|' + thangKe(1) + '">›</button>' : '<span class="lc-cho"></span>')
     + (tb !== null ? '<span class="mo lc-tb">Cao nhất ' + Math.max(...co.map(d => L.ngay[d].n)) + ' · thấp nhất ' + Math.min(...co.map(d => L.ngay[d].n)) + ' · trung bình ' + tb + ' xe</span>' : '<span class="mo lc-tb">Chưa chốt kiểm kê đầu kỳ: chưa có số</span>') + '</div>'
     + '<div class="lc-luoi">' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(t => '<div class="lc-thu">' + t + '</div>').join('') + o + '</div>'
