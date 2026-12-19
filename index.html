@@ -474,6 +474,9 @@
   /* Xe công vụ, lái thử: mỗi đại lý một cột (NT | PY | ĐL), trong cột Công vụ, Lái thử; mỗi xe một dòng (người dùng chốt 19/12/2026) */
   .cv { margin-bottom: 16px; }
   /* Lịch tồn xưởng cuối ngày (19/12/2026) */
+  .cn-lich { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; cursor: default; }
+  .cn-lich-ten { font-size: var(--fs-2); font-weight: 500; margin-bottom: 4px; }
+  .lc-gon .lc-o { min-height: 44px; padding: 3px 6px; } .lc-gon .lc-so { font-size: var(--fs-3); } .lc-gon .lc-tb { flex-basis: 100%; margin-left: 0; }
   .lc-dau { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
   .lc-dau .btn { padding: 4px 12px; } .lc-cho { width: 38px; }
   .lc-ten { font-size: var(--fs-4); font-weight: 500; min-width: 120px; text-align: center; }
@@ -1435,31 +1438,34 @@ function veBcXrTong(kq, ds) {
     + so('Đang ra ngoài', x.ngoai, x.tamQua ? x.tamQua + ' ra tạm quá giờ' : '') + so('Vào ' + nVao, x.vao) + so('Ra cổng ' + nVao, x.ra) + so('Cần kiểm tra', x.kt, '', 'xem') + '</div>'
     + '<div class="bc-chu">' + (x.ktChi ? 'Cần kiểm tra tới ' + ngayNgan(x.ngayDu) + ': ' + x.ktChi + '. ' : '')
     + 'Kiểm kê: ' + (x.lanKK ? (x.kkQua ? '<span class="t-do">' + ngayVN(x.lanKK) + ', quá 1 tháng</span>' : ngayVN(x.lanKK)) : '<span class="t-do">chưa kiểm kê đầu kỳ</span> (danh sách xe trong xưởng chưa đủ)')
-    + (x.kkMo ? '; đang kiểm kê' : '') + '.</div></div>').join('');
+    + (x.kkMo ? '; đang kiểm kê' : '') + '.</div>'
+    + '<div class="cn-lich"><div class="cn-lich-ten">Tồn xưởng cuối ngày (xe sửa chữa)</div><div id="xr-lich-' + esc(x.cn) + '" class="lc-gon"><p class="mo">Đang tải…</p></div></div></div>').join('');
   const cty = [].concat(...kq.map(d => (d.ctyDs || []).map(x => Object.assign({ cn: d.cn }, x))));
   const mocDms = d0.mocDms || '', dmsLuc = mocDms ? mocDms.slice(11, 16) + ' ' + ngayNgan(mocDms) : '';
   $('bc-nd').innerHTML = '<div class="xr-dau"><h2>Tình trạng xe – Toàn hệ thống</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
     + (kq.some(d => d.coCty) ? xrCtyThe(cty, ['NT', 'PY', 'ĐL']) : '')
-    + '<div class="xr-cn-luoi">' + theCn + '</div>'
-    ;
+    + '<div class="xr-cn-luoi">' + theCn + '</div>' + lichGhi;
+  tt.forEach(x => xrLich(x.cn, lichSt(x.cn).thang || d0.ngay.slice(0, 7)));
 }
 
 /** Lịch tồn xưởng cuối ngày: lưới tháng (T2–CN), mỗi ô số xe sửa chữa trong xưởng lúc 23:59 theo sổ cổng; màu nền đậm dần theo số xe;
- *  bấm ô xem danh sách xe ngày đó. Dữ liệu: bcTonThang (nhớ 60 giây theo chi nhánh|tháng). */
-const XR_LICH = { cn: null, thang: null, d: null, chon: null, nho: new Map() };
+ *  bấm ô xem danh sách xe ngày đó. Hiện ở mỗi khối chi nhánh trang Toàn hệ thống (người dùng chốt 19/12/2026) và cuối trang chi nhánh.
+ *  Khung: #xr-lich-<cn>; dữ liệu bcTonThang (nhớ 60 giây theo chi nhánh|tháng); trạng thái (tháng, ngày chọn) theo chi nhánh. */
+const XR_LICH = { nho: new Map(), cn: {} };
+const lichSt = cn => XR_LICH.cn[cn] = XR_LICH.cn[cn] || { thang: null, d: null, chon: null };
 async function xrLich(cn, thang) {
-  XR_LICH.cn = cn; XR_LICH.thang = thang;
+  const st = lichSt(cn); st.thang = thang;
   const k = cn + '|' + thang, n = XR_LICH.nho.get(k);
   try {
     const d = n && Date.now() - n.luc < 60000 ? n.d : await goi('bcTonThang', PHIEN.token, cn, thang);
     XR_LICH.nho.set(k, { d: d, luc: Date.now() });
-    if (XR_LICH.cn !== cn || XR_LICH.thang !== thang) return;
-    XR_LICH.d = d; if (!XR_LICH.chon || XR_LICH.chon.slice(0, 7) !== thang) XR_LICH.chon = null;
-    veLich();
-  } catch (e) { const el = $('xr-lich'); if (el) el.innerHTML = '<p class="t-do">' + esc(e.message) + '</p>'; }
+    if (st.thang !== thang) return;
+    st.d = d; if (!st.chon || st.chon.slice(0, 7) !== thang) st.chon = null;
+    veLich(cn);
+  } catch (e) { const el = $('xr-lich-' + cn); if (el) el.innerHTML = '<p class="t-do">' + esc(e.message) + '</p>'; }
 }
-function veLich() {
-  const el = $('xr-lich'), L = XR_LICH.d; if (!el || !L) return;
+function veLich(cn) {
+  const st = lichSt(cn), el = $('xr-lich-' + cn), L = st.d; if (!el || !L) return;
   const y = +L.thang.slice(0, 4), m = +L.thang.slice(5, 7), soNgay = new Date(y, m, 0).getDate(), lech = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   const vals = Object.values(L.ngay).filter(Boolean).map(x => x.n), max = Math.max(1, ...vals), min = vals.length ? Math.min(...vals) : 0;
   const thangKe = dt => { const x = new Date(y, m - 1 + dt, 1); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2); };
@@ -1470,19 +1476,18 @@ function veLich() {
     if (d > L.nay) { o += '<div class="lc-o sau"><span class="lc-ng">' + i + '</span></div>'; continue; }
     if (!x) { o += '<div class="lc-o chua" title="Trước lần kiểm kê đầu tiên: chưa có số liệu"><span class="lc-ng">' + i + '</span><span class="lc-so">–</span></div>'; continue; }
     const a = (0.06 + 0.34 * (max > min ? (x.n - min) / (max - min) : 0.5)).toFixed(2);   // đậm dần từ ngày ít xe nhất tới ngày nhiều nhất
-    o += '<button class="lc-o' + (XR_LICH.chon === d ? ' chon' : '') + (d === L.nay ? ' nay' : '') + '" data-lich-ngay="' + d + '" style="background:rgba(59,91,219,' + a + ')" title="' + ngayVN(d) + ': ' + x.n + ' xe' + (x.kk ? ', ngày chốt kiểm kê' : '') + '">'
+    o += '<button class="lc-o' + (st.chon === d ? ' chon' : '') + (d === L.nay ? ' nay' : '') + '" data-lich-ngay="' + cn + '|' + d + '" style="background:rgba(59,91,219,' + a + ')" title="' + ngayVN(d) + ': ' + x.n + ' xe' + (x.kk ? ', ngày chốt kiểm kê' : '') + '">'
       + '<span class="lc-ng">' + i + (x.kk ? ' <span class="lc-kk">KK</span>' : '') + '</span><span class="lc-so">' + x.n + '</span></button>';
   }
-  const c = XR_LICH.chon && L.ngay[XR_LICH.chon];
-  const co = Object.keys(L.ngay).filter(d => L.ngay[d]);
+  const c = st.chon && L.ngay[st.chon], co = Object.keys(L.ngay).filter(d => L.ngay[d]);
   const tb = co.length ? Math.round(co.reduce((s2, d) => s2 + L.ngay[d].n, 0) / co.length) : null;
-  el.innerHTML = '<div class="lc-dau"><button class="btn" data-lich-thang="' + thangKe(-1) + '">‹</button><span class="lc-ten">Tháng ' + m + '/' + y + '</span>'
-    + (L.thang < L.nay.slice(0, 7) ? '<button class="btn" data-lich-thang="' + thangKe(1) + '">›</button>' : '<span class="lc-cho"></span>')
-    + (tb !== null ? '<span class="mo lc-tb">Cao nhất ' + Math.max(...co.map(d => L.ngay[d].n)) + ' · thấp nhất ' + Math.min(...co.map(d => L.ngay[d].n)) + ' · trung bình ' + tb + ' xe</span>' : '') + '</div>'
+  el.innerHTML = '<div class="lc-dau"><button class="btn" data-lich-thang="' + cn + '|' + thangKe(-1) + '">‹</button><span class="lc-ten">Tháng ' + m + '/' + y + '</span>'
+    + (L.thang < L.nay.slice(0, 7) ? '<button class="btn" data-lich-thang="' + cn + '|' + thangKe(1) + '">›</button>' : '<span class="lc-cho"></span>')
+    + (tb !== null ? '<span class="mo lc-tb">Cao nhất ' + Math.max(...co.map(d => L.ngay[d].n)) + ' · thấp nhất ' + Math.min(...co.map(d => L.ngay[d].n)) + ' · trung bình ' + tb + ' xe</span>' : '<span class="mo lc-tb">Chưa chốt kiểm kê đầu kỳ: chưa có số</span>') + '</div>'
     + '<div class="lc-luoi">' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(t => '<div class="lc-thu">' + t + '</div>').join('') + o + '</div>'
-    + (c ? '<div class="lc-ds"><b>' + ngayVN(XR_LICH.chon) + ': ' + c.n + ' xe</b> ' + c.ds.map(x => '<span class="lc-xe">' + esc(x[0]) + (x[1] ? ' <span class="mo">' + esc(x[1]) + '</span>' : '') + '</span>').join('') + '</div>' : '')
-    + '<div class="bc-chu">Theo sổ cổng: lần chốt kiểm kê gần nhất cộng xe vào, trừ xe ra tới 23:59 mỗi ngày; không tính xe mới, xe công ty; xe đang ra tạm vẫn tính. "–": trước lần kiểm kê đầu tiên. KK: ngày chốt kiểm kê, số có thể nhảy do sửa xe ghi sót. Bấm một ngày để xem danh sách xe.</div>';
+    + (c ? '<div class="lc-ds"><b>' + ngayVN(st.chon) + ': ' + c.n + ' xe</b> ' + c.ds.map(x => '<span class="lc-xe">' + esc(x[0]) + (x[1] ? ' <span class="mo">' + esc(x[1]) + '</span>' : '') + '</span>').join('') + '</div>' : '');
 }
+const lichGhi = '<div class="bc-chu">Tồn xưởng cuối ngày theo sổ cổng: lần chốt kiểm kê gần nhất cộng xe vào, trừ xe ra tới 23:59; chỉ xe sửa chữa (không tính xe mới, xe công ty; xe ra tạm vẫn tính). "–": trước lần kiểm kê đầu tiên. KK: ngày chốt kiểm kê. Bấm một ngày để xem danh sách xe.</div>';
 
 const phutXr = p => p >= 60 ? Math.floor(p / 60) + ' giờ' + (p % 60 ? ' ' + (p % 60) + ' phút' : '') : p + ' phút';
 
@@ -1659,9 +1664,9 @@ function veBcXr(d) {
         (k => k === null ? '–' : k + '%')(khop(x.lt, x.ltKhongCong, x.vaoKhongLt || 0))])), Array.from({ length: d.coCty ? 19 : 18 }, (_, i) => i + 1), 10, 'Chưa có dữ liệu.'),
       'Khớp LT ↔ cổng (ước tính): xe dịch vụ có ở cả lễ tân và sổ cổng / xe có ở ít nhất một nguồn, khớp trong ±1 ngày. Dùng để quyết định sau giai đoạn chạy song song.')
     // Lịch tồn xưởng cuối ngày (người dùng chốt 19/12/2026): cuối trang chi nhánh, tải riêng (bcTonThang)
-    + (xt ? '<div class="card"><h2 class="card-title">' + (++stt) + '. Tồn xưởng cuối ngày (xe sửa chữa)</h2><div id="xr-lich"><p class="mo">Đang tải…</p></div></div>' : '')
+    + (xt ? '<div class="card"><h2 class="card-title">' + (++stt) + '. Tồn xưởng cuối ngày (xe sửa chữa)</h2><div id="xr-lich-' + d.cn + '"><p class="mo">Đang tải…</p></div>' + lichGhi + '</div>' : '')
     + (dash ? '<div class="card"><h2 class="card-title">Ghi chú</h2>' + ghiChuXr + (tlKhop === null ? '' : '<div class="bc-chu">Lễ tân ↔ cổng khớp ngày ' + ngayVN(d.ngay) + ': ' + tlKhop + '% (ước tính).</div>') + '</div>' : '');
-  if (xt) xrLich(d.cn, XR_LICH.cn === d.cn && XR_LICH.thang ? XR_LICH.thang : d.ngay.slice(0, 7));
+  if (xt) xrLich(d.cn, lichSt(d.cn).thang || d.ngay.slice(0, 7));
   // Điện thoại: các bảng chi tiết thu gọn, bấm tiêu đề để mở (phản biện 19/12/2026)
   if (dash && matchMedia('(max-width: 760px)').matches) document.querySelectorAll('#bc-nd .card.co-gon').forEach(c => c.classList.add('gon'));
 }
@@ -2560,12 +2565,13 @@ $('bc-nd').onclick = e => {
   const a = e.target.closest('[data-nb]');
   if (a) { e.preventDefault(); hien('tra'); $('bien').value = a.dataset.nb; traCuu(a.dataset.nb); }
   if (e.target.closest('[data-ngau-nhien]')) { e.preventDefault(); veNgauNhien(); }
+  const lng = e.target.closest('[data-lich-ngay]');
+  if (lng) { const [c, d] = lng.dataset.lichNgay.split('|'), st = lichSt(c); st.chon = st.chon === d ? null : d; veLich(c); return; }
+  const lth = e.target.closest('[data-lich-thang]');
+  if (lth) { const [c, t] = lth.dataset.lichThang.split('|'); $('xr-lich-' + c).innerHTML = '<p class="mo">Đang tải…</p>'; xrLich(c, t); return; }
+  if (e.target.closest('.cn-lich')) return;   // bấm vùng lịch (ô trống, chữ) không mở chi tiết chi nhánh
   const xc = e.target.closest('[data-xr-cn]');
   if (xc) { BC.cn = xc.dataset.xrCn; bcTai(); window.scrollTo(0, 0); return; }
-  const lng = e.target.closest('[data-lich-ngay]');
-  if (lng) { XR_LICH.chon = XR_LICH.chon === lng.dataset.lichNgay ? null : lng.dataset.lichNgay; veLich(); return; }
-  const lth = e.target.closest('[data-lich-thang]');
-  if (lth) { $('xr-lich').innerHTML = '<p class="mo">Đang tải…</p>'; xrLich(XR_LICH.cn, lth.dataset.lichThang); return; }
   const xk = e.target.closest('[data-xt-khau]');
   if (xk) { BC.xtKhau = BC.xtKhau === xk.dataset.xtKhau ? '' : xk.dataset.xtKhau; veBcXr(BC.xr); const ds = $('xr-ds'); if (ds && BC.xtKhau) ds.scrollIntoView({ behavior: 'smooth' }); return; }
   const xn = e.target.closest('[data-xr-ngay]');
