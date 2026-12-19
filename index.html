@@ -477,10 +477,11 @@
   .cv-dem { font-size: var(--fs-2); color: var(--muted); white-space: nowrap; } .cv-dem b { font-weight: 500; color: var(--green); }
   .cv-cn { font-size: var(--fs-1); color: var(--muted); margin: 12px 0 2px; }
   .cv-dong { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 36px; padding: 4px 0; border-bottom: 1px solid var(--border); font-size: var(--fs-2); }
+  .cv-stt { flex: none; width: 20px; text-align: right; font-size: var(--fs-1); color: var(--muted); }
   .cv-dong .tag { flex: none; width: 104px; text-align: center; }
   .cv-ten { white-space: nowrap; }
   .cv-bien { font-size: var(--fs-1); color: var(--muted); white-space: nowrap; }
-  .cv-ct { flex-basis: 100%; margin-left: 112px; font-size: var(--fs-1); }
+  .cv-ct { flex-basis: 100%; margin-left: 140px; font-size: var(--fs-1); }
   .cv-dong.chua .cv-ten { color: var(--muted); }
   .cv-trong { font-size: var(--fs-2); margin-top: 12px; }
   .cv-ghi { margin-top: 8px; }
@@ -1372,20 +1373,21 @@ function xrCtyThe(ds, cot) {
   const chuCn = x => x.nha ? x.cn : TINH_CN_XE[String(x.b).slice(0, 2)] || x.cn;
   const tt = x => x.ra ? 1 : x.nha ? 0 : 2, TT = [['Sẵn sàng', 'xanh'], ['Bên ngoài', 'cam'], ['Chưa có dữ liệu', '']];
   const laLt = x => /lái thử/i.test(x.m);
-  const ten = x => esc(x.m.replace(/ \(ĐL\)$/, '').replace(/^Xe lái thử /i, '').replace(/ lái thử$/i, '').replace(/^Xe công vụ /i, '').replace(/ công vụ$/i, ''));
-  const dong = x => { const r = x.ra, t = TT[tt(x)];
+  const ten = x => esc(x.m.replace(/\bI10\b/g, 'i10').replace(/ \(ĐL\)$/, '').replace(/^Xe lái thử /i, '').replace(/ lái thử$/i, '').replace(/^Xe công vụ /i, '').replace(/ công vụ$/i, ''));
+  const dong = (x, i) => { const r = x.ra, t = TT[tt(x)];
     const ct = r ? (r.nguoi ? esc(r.nguoi) + ', ' : '') + 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : '') + ', '
       + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)) + (!x.nha ? ', cổng ' + esc(TEN_CN[x.cn] || x.cn) : '') : '';
-    return '<div class="cv-dong' + (tt(x) === 2 ? ' chua' : '') + '"' + (r && r.lyDo ? ' title="' + esc(r.lyDo) + '"' : '') + '>' + tag(t[0], t[1])
+    return '<div class="cv-dong' + (tt(x) === 2 ? ' chua' : '') + '"' + (r && r.lyDo ? ' title="' + esc(r.lyDo) + '"' : '') + '><span class="cv-stt">' + i + '</span>' + tag(t[0], t[1])
       + '<span class="cv-ten">' + ten(x) + '</span><span class="cv-bien">' + esc(x.b) + '</span>' + (ct ? '<span class="cv-ct">' + ct + '</span>' : '') + '</div>'; };
   const nhom = {}; ds.forEach(x => { const c = chuCn(x); (nhom[c] = nhom[c] || []).push(x); });
   const cacCot = (cot && cot.length ? cot : []).concat(Object.keys(nhom).filter(c => !(cot || []).includes(c)));
-  const xep = xs => xs.slice().sort((a, b) => tt(a) - tt(b) || (a.b < b.b ? -1 : 1)).map(dong).join('');
+  // Số thứ tự chạy liên tục trong cột (người dùng chốt 19/12/2026: biết số lượng xe từng đại lý)
+  const xep = (xs, dau) => xs.slice().sort((a, b) => tt(a) - tt(b) || (a.b < b.b ? -1 : 1)).map((x, i) => dong(x, dau + i + 1)).join('');
   const veCot = c => {
     const xs = nhom[c] || [], cv = xs.filter(x => !laLt(x)), lt = xs.filter(laLt), san = xs.filter(x => tt(x) === 0).length;
     return '<div class="cv-cot"><div class="cv-dau"><span class="cv-loai">Hyundai ' + esc(TEN_CN[c] || c) + '</span>'
-      + (xs.some(x => x.nha) ? '<span class="cv-dem"><b>' + san + '</b> / ' + xs.length + ' sẵn sàng</span>' : '') + '</div>'
-      + (cv.length ? '<div class="cv-cn">Công vụ</div>' + xep(cv) : '') + (lt.length ? '<div class="cv-cn">Lái thử</div>' + xep(lt) : '')
+      + (xs.some(x => x.nha) ? '<span class="cv-dem"><b>' + san + '</b> / ' + xs.length + ' xe sẵn sàng</span>' : xs.length ? '<span class="cv-dem">' + xs.length + ' xe</span>' : '') + '</div>'
+      + (cv.length ? '<div class="cv-cn">Công vụ: ' + cv.length + ' xe</div>' + xep(cv, 0) : '') + (lt.length ? '<div class="cv-cn">Lái thử: ' + lt.length + ' xe</div>' + xep(lt, cv.length) : '')
       + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div>';
   };
   const dsCnChua = cacCot.filter(c => (nhom[c] || []).some(x => tt(x) === 2)).map(c => TEN_CN[c] || c);
