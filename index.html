@@ -533,11 +533,11 @@
 <main>
   <section id="man-dn" class="card dang-nhap" hidden>
     <h2 class="card-title">Đăng nhập</h2>
-    <input id="ma" placeholder="Mã tài khoản" autocomplete="username" autocapitalize="characters" hidden>
+    <input id="ma" placeholder="Mã tài khoản" autocomplete="username" autocapitalize="characters">
     <input id="mk" type="password" placeholder="Mật khẩu" autocomplete="current-password">
     <button class="btn btn-primary" id="nut-dn">Đăng nhập</button>
     <div class="loi" id="loi-dn"></div>
-    <a href="#" class="lien" id="dn-khac">Đăng nhập tài khoản khác</a>
+    <a href="#" class="lien" id="dn-khac">Tôi chỉ xem</a>
   </section>
 
   <section id="man-tra" hidden>
@@ -744,18 +744,17 @@ function hien(man) {
   } else ($('ma').hidden ? $('mk') : $('ma')).focus();
 }
 
-// Đăng nhập chỉ bằng mật khẩu = tài khoản xem chung XEM (người dùng chốt 19/12/2026); tài khoản riêng (ADMIN, Lễ tân, CSKH):
-// bấm "Đăng nhập tài khoản khác" để hiện ô mã; máy đã dùng mã riêng thì lần sau hiện sẵn (gtgt_ma)
-const MA_NHO = (() => { try { return localStorage.getItem('gtgt_ma') || ''; } catch (e) { return ''; } })();
-function hienMa(co) { $('ma').hidden = !co; $('dn-khac').textContent = co ? 'Chỉ nhập mật khẩu' : 'Đăng nhập tài khoản khác'; if (!co) $('ma').value = ''; }
-if (MA_NHO) { hienMa(true); $('ma').value = MA_NHO; }
-$('dn-khac').onclick = e => { e.preventDefault(); hienMa($('ma').hidden); ($('ma').hidden ? $('mk') : $('ma')).focus(); };
+// Đăng nhập bình thường bằng mã + mật khẩu; "Tôi chỉ xem": chỉ ô mật khẩu = tài khoản xem chung XEM (người dùng chốt 19/12/2026).
+// Máy đăng nhập lần trước bằng XEM thì mở sẵn chế độ chỉ xem (gtgt_xem)
+function hienMa(co) { $('ma').hidden = !co; $('dn-khac').textContent = co ? 'Tôi chỉ xem' : 'Đăng nhập bằng tài khoản'; $('mk').placeholder = co ? 'Mật khẩu' : 'Mật khẩu xem'; }
+try { if (localStorage.getItem('gtgt_xem')) hienMa(false); } catch (e) {}
+$('dn-khac').onclick = e => { e.preventDefault(); hienMa($('ma').hidden); $('loi-dn').textContent = ''; ($('ma').hidden ? $('mk') : $('ma')).focus(); };
 async function dangNhap() {
   $('loi-dn').textContent = ''; $('nut-dn').disabled = true;
-  const ma = !$('ma').hidden && $('ma').value.trim() ? $('ma').value.trim() : 'XEM';
+  const ma = $('ma').hidden ? 'XEM' : $('ma').value.trim();
   try {
     const r = await goi('dangNhap', ma, $('mk').value);
-    try { if (ma === 'XEM') localStorage.removeItem('gtgt_ma'); else localStorage.setItem('gtgt_ma', ma); } catch (e) {}
+    try { if (ma === 'XEM') localStorage.setItem('gtgt_xem', '1'); else localStorage.removeItem('gtgt_xem'); } catch (e) {}
     META = r.meta; luuPhien({ token: r.token, ma: r.ma, het: r.het }); $('mk').value = ''; hien(NHUNG ? 'bc' : META.moDau || 'bc');
   } catch (e) { $('loi-dn').textContent = ma === 'XEM' && /Sai mã/.test(e.message) ? 'Sai mật khẩu.' : e.message; }
   $('nut-dn').disabled = false;
