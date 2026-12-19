@@ -471,7 +471,7 @@
   /* Xe công vụ, lái thử: thẻ từng xe, viền trái xanh = sẵn sàng, cam = bên ngoài (19/12/2026) */
   .cv { margin-bottom: 16px; }
   .cv-dem { font-size: var(--fs-3); color: var(--muted); } .cv-dem b { font-size: var(--fs-5); font-weight: 500; color: var(--green); }
-  .cv-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 12px; }
+  .cv-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 8px; }
   .cv-xe { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-left: 4px solid var(--green); border-radius: var(--radius); background: var(--card); }
   .cv-xe.ngoai { border-left-color: var(--amber); background: var(--amber-bg); }
   .cv-xe svg { flex: none; width: 34px; height: 34px; color: var(--green); }
@@ -482,6 +482,11 @@
   .cv-ct { color: var(--text, inherit); margin-top: 2px; }
   .cv-xe .tag { flex: none; }
   .cv-ghi { margin-top: 10px; }
+  .cv-nhom { margin-top: 12px; } .cv-nhom + .cv-nhom { border-top: 1px solid var(--border); padding-top: 12px; }
+  .cv-dau { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .cv-cn { font-weight: 500; font-size: var(--fs-3); }
+  .cv-chua { font-size: var(--fs-2); margin-top: 6px; }
+  .cv-chu { font-size: var(--fs-1); text-align: right; }
   .kh-thanh { display: flex; height: 18px; border-radius: 4px; overflow: hidden; margin: 14px 0 12px; background: var(--line); }
   .kh-thanh i { display: block; height: 100%; }
   .kh-ds { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1360,21 +1365,29 @@ function xrTomTat(d) {
     kkQua: !d.lanKK || (Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5 > (d.kkNhac || 35) };
 }
 
-const xrCtyGhi = 'Sẵn sàng: xe đang ở chi nhánh, dùng được. Bên ngoài: bảo vệ đã ghi ra, chưa ghi về. Xe chi nhánh khác chỉ hiện khi đang ra ngoài từ cổng chi nhánh này. Hiện chỉ bảo vệ Phú Yên ghi xe công vụ.';
+const xrCtyGhi = 'Sẵn sàng: xe đang ở chi nhánh, dùng được. Bên ngoài: bảo vệ đã ghi ra, chưa ghi về. Hiện chỉ bảo vệ Phú Yên ghi xe công vụ; xe Nha Trang, Đà Lạt chỉ hiện khi đang ra ngoài từ cổng Phú Yên.';
 const XE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17v-4l2.2-5.2A2 2 0 0 1 7 6.5h10a2 2 0 0 1 1.8 1.3L21 13v4"/><path d="M3 13h18M5 17h1.5M10 17h4M17.5 17H19"/><circle cx="7.8" cy="17" r="1.9"/><circle cx="16.2" cy="17" r="1.9"/></svg>';
-/** Thẻ Xe công vụ, lái thử đầu trang (người dùng chốt 19/12/2026: đầu trang, sinh động; Sẵn sàng / Bên ngoài, sẵn sàng lên đầu).
- *  ds: ctyDs của một hoặc nhiều chi nhánh. */
-function xrCtyThe(ds) {
+const TINH_CN_XE = { '79': 'NT', '49': 'ĐL', '78': 'PY' };   // mã tỉnh biển số → chi nhánh sở hữu xe công vụ (CAU_HINH.TINH_CN)
+/** Thẻ Xe công vụ, lái thử đầu trang (người dùng chốt 19/12/2026: đầu trang, sinh động; mỗi chi nhánh một nhóm độc lập;
+ *  Sẵn sàng / Bên ngoài, sẵn sàng lên đầu). ds: ctyDs kèm cn (chi nhánh có cổng ghi); cacCn: chi nhánh đang xem. */
+function xrCtyThe(ds, cacCn) {
   const nay = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
-  const xs = ds.slice().sort((a, b) => (!!a.ra - !!b.ra) || (b.nha - a.nha) || (a.b < b.b ? -1 : 1)), san = xs.filter(x => !x.ra).length;
+  const chuCn = x => x.nha ? x.cn : TINH_CN_XE[String(x.b).slice(0, 2)] || x.cn;
   const xe = x => { const r = x.ra;
-    return '<div class="cv-xe' + (r ? ' ngoai' : '') + '">' + XE_SVG + '<div class="cv-tt"><div class="cv-ten">' + esc(x.m) + '</div>'
-      + '<div class="cv-phu">' + esc(x.b) + ' · ' + (/lái thử/i.test(x.m) ? 'Lái thử' : 'Công vụ') + (x.nha ? '' : ' · xe chi nhánh khác') + '</div>'
+    return '<div class="cv-xe' + (r ? ' ngoai' : '') + '">' + XE_SVG + '<div class="cv-tt"><div class="cv-ten">' + esc(x.m.replace(/ \(ĐL\)$/, '')) + '</div>'
+      + '<div class="cv-phu">' + esc(x.b) + ' · ' + (/lái thử/i.test(x.m) ? 'Lái thử' : 'Công vụ') + (x.nha ? '' : ' · ra từ cổng ' + esc(TEN_CN[x.cn] || x.cn)) + '</div>'
       + (r ? '<div class="cv-ct">' + [esc(r.lyDo || ''), r.nguoi ? esc(r.nguoi) + ' lái' : '', 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : ''),
         'đã đi ' + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut))].filter(Boolean).join(' · ') + '</div>' : '')
       + '</div>' + tag(r ? 'Bên ngoài' : 'Sẵn sàng', r ? 'cam' : 'xanh') + '</div>'; };
-  return '<div class="card cv"><div class="dau-card"><h2 class="card-title">Xe công vụ, lái thử</h2><span class="cv-dem"><b>' + san + '</b> / ' + xs.length + ' xe sẵn sàng</span></div>'
-    + '<div class="cv-luoi">' + xs.map(xe).join('') + '</div><div class="bc-chu cv-ghi">' + xrCtyGhi + '</div></div>';
+  const nhom = {}; ds.forEach(x => { const c = chuCn(x); (nhom[c] = nhom[c] || []).push(x); });
+  const thuTu = cacCn.concat(Object.keys(nhom).filter(c => cacCn.indexOf(c) < 0));
+  return '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2>' + thuTu.map(c => {
+    const xs = (nhom[c] || []).slice().sort((a, b) => (!!a.ra - !!b.ra) || (b.nha - a.nha) || (a.b < b.b ? -1 : 1)), san = xs.filter(x => !x.ra).length;
+    return '<div class="cv-nhom"><div class="cv-dau"><span class="cv-cn">Hyundai ' + esc(TEN_CN[c] || c) + '</span>'
+      + (xs.some(x => x.nha) ? '<span class="cv-dem"><b>' + san + '</b> / ' + xs.length + ' xe sẵn sàng</span>'
+        : xs.length ? '<span class="mo cv-chu">bảo vệ chi nhánh này chưa ghi xe công vụ; dưới đây là xe đang ra từ cổng khác</span>' : '') + '</div>'
+      + (xs.length ? '<div class="cv-luoi">' + xs.map(xe).join('') + '</div>' : '<div class="mo cv-chua">Bảo vệ chưa ghi xe công vụ, lái thử của chi nhánh này.</div>') + '</div>';
+  }).join('') + '<div class="bc-chu cv-ghi">' + xrCtyGhi + '</div></div>';
 }
 
 /** Cổng xe – Toàn hệ thống (người dùng chốt 19/12/2026): không cộng tổng, mỗi chi nhánh một thẻ (bấm xem chi tiết), xe công vụ. */
@@ -1393,7 +1406,7 @@ function veBcXrTong(kq, ds) {
   const cty = [].concat(...kq.map(d => (d.ctyDs || []).map(x => Object.assign({ cn: d.cn }, x))));
   const mocDms = d0.mocDms || '', dmsLuc = mocDms ? mocDms.slice(11, 16) + ' ' + ngayNgan(mocDms) : '';
   $('bc-nd').innerHTML = '<div class="xr-dau"><h2>Tình trạng xe – Toàn hệ thống</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
-    + (cty.length ? xrCtyThe(cty) : '')
+    + (kq.some(d => d.coCty) ? xrCtyThe(cty, kq.map(d => d.cn)) : '')
     + '<div class="xr-cn-luoi">' + theCn + '</div>'
     ;
 }
@@ -1500,7 +1513,7 @@ function veBcXr(d) {
       o2('Trong xưởng, không có lệnh mở', khongLenh.length, khongLenh.length ? 'hỏi CVDV' : '', 'chưa mở lệnh hoặc đã thanh toán chưa lấy xe', khongLenh.length ? 'data-xt-khau="khong"' : ''),
       o2('DMS mở lệnh, bảo vệ không ghi vào', xd && xd.khongVao != null ? xd.khongVao : '–', xd && xd.khongVao ? 'kiểm tra' : '', 'ngày ' + ngayNgan(ngayDu), du)];
     return '<div class="xr-dau"><h2>Tình trạng xe – Hyundai ' + esc(TEN_CN[d.cn] || d.cn) + '</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
-      + ((d.ctyDs || []).length ? xrCtyThe(d.ctyDs) : '')
+      + ((d.ctyDs || []).length ? xrCtyThe(d.ctyDs.map(x => Object.assign({ cn: d.cn }, x)), [d.cn]) : '')
       + '<div class="bc-so xr-so" style="grid-template-columns:repeat(' + oTren.length + ',minmax(0,1fr))">' + oTren.join('') + '</div>'
       + '<div class="xr-bd"><div class="card"><h2 class="card-title">Xe trong xưởng theo khâu</h2><div class="mo xr-phu">Theo DMS lúc ' + dmsLuc + '; xe vào sau đó: chờ DMS. Bấm để lọc danh sách.</div>'
       + '<div class="kh-thanh">' + nhomK.map(a => '<i style="width:' + (dem2[a[0]] / xt.length * 100).toFixed(1) + '%;background:' + a[2] + '"></i>').join('') + '</div>'
