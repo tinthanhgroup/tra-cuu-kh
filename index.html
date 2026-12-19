@@ -1604,7 +1604,6 @@ function veBcXr(d) {
     const mc = Math.max(1, ...xh.map(x => Math.max(x.vao, x.ra))), cao = n => (n / mc * 100).toFixed(1) + '%';
     const qua15 = xt.filter(x => x.ngay > d.lauNgay).length, uoc7 = xt.filter(x => x.ngay > XT_CAM && x.vaoDms).length, nVao = ngayNgan(d.ngay);
     const oTren = [o2('Xe trong xưởng', xt.length, '', 'Sửa chữa ' + soSc + (soMoiT ? ' · Xe mới ' + soMoiT : '') + (d.dangTam.length ? ' · ra tạm ' + d.dangTam.length : '')),
-      o2('Nằm xưởng quá ' + XT_CAM + ' ngày', qua7, qua15 ? qua15 + ' quá ' + d.lauNgay + ' ngày' : '', uoc7 ? 'gồm ' + uoc7 + ' xe ước tính theo DMS' : xt.length ? Math.round(qua7 / xt.length * 100) + '% xe trong xưởng' : ''),
       o2('Xe vào ' + nVao, t.vao.length, '', tach(t.vao)),
       o2('Xe ra cổng ' + nVao, t.cong.length, '', tach(t.cong) + (dem('cho') ? ' · ' + dem('cho') + ' chờ DMS' : ''))]
       .concat(d.dangTam.length + ctyN ? [o2('Đang ra ngoài', d.dangTam.length + ctyN, tamQua ? tamQua + ' quá ' + d.tamGio + ' giờ' : '', 'Ra tạm ' + d.dangTam.length + (d.coCty ? ' · Xe công ty ' + ctyN : ''))] : []);
@@ -1623,8 +1622,8 @@ function veBcXr(d) {
       + '<div class="card"><h2 class="card-title">Xe vào, ra cổng ' + xh.length + ' ngày</h2><div class="xr-cg"><span><i class="sc"></i>Vào</span><span><i class="ra"></i>Ra cổng</span></div>'
       + (xh.length ? '<div class="xr-cot">' + xh.map(x => '<div class="c" title="' + ngayVN(x.ngay) + ': vào ' + x.vao + ', ra ' + x.ra + '"><div class="t"><i class="sc" style="height:' + cao(x.vao) + '"></i><i class="ra" style="height:' + cao(x.ra) + '"></i></div><span>' + ngayNgan(x.ngay) + '</span><span class="mo">' + x.vao + ' / ' + x.ra + '</span></div>').join('') + '</div>' : '<p class="mo">Chưa có dữ liệu.</p>')
       + '</div></div>'
-      + '<h3 class="xr-h">Cần kiểm tra' + (ngayDu ? ' · DMS đủ đến ngày ' + ngayVN(ngayDu) : '') + '</h3><div class="bc-so xr-so5">' + oKt.join('') + '</div>'
-      + (raTre ? '<div class="bc-chu">' + raTre + ' xe ra cổng trong ngày dữ liệu DMS còn lệnh mở: chờ thu ngân ghi thanh toán, xem lại ngày sau.</div>' : '');
+      // Bỏ hàng ô "Cần kiểm tra" và ô "Nằm xưởng quá 7 ngày" (người dùng chốt 19/12/2026); các bảng chi tiết bên dưới giữ nguyên
+      ;
   })();
   const ghiChuXr = '<div class="bc-chu">Bảo vệ ghi xe vào, ra thực tế tại cổng (xe khách dịch vụ, xe mới' + (d.coCty ? '; xe lái thử, công vụ ghi riêng' : '') + '). Thanh toán đối chiếu với file Doanh thu DMS (dữ liệu đến ' + ngayVN(d.den)
     + ((d.dlLuc || d.capNhat) ? ', DMS lúc ' + esc((d.dlLuc || d.capNhat).slice(11)) + ' ' + ngayVN((d.dlLuc || d.capNhat).slice(0, 10)) : '') + '); đủ điều kiện: có lệnh thanh toán trong ' + d.ttNgay + ' ngày tới ngày ra và DMS không còn lệnh mở của lần vào đó.'
