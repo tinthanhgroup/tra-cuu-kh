@@ -473,6 +473,23 @@
   .xr-cn-so .mo { font-size: var(--fs-1); }
   /* Xe công vụ, lái thử: mỗi đại lý một cột (NT | PY | ĐL), trong cột Công vụ, Lái thử; mỗi xe một dòng (người dùng chốt 19/12/2026) */
   .cv { margin-bottom: 16px; }
+  /* Lịch tồn xưởng cuối ngày (19/12/2026) */
+  .lc-dau { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
+  .lc-dau .btn { padding: 4px 12px; } .lc-cho { width: 38px; }
+  .lc-ten { font-size: var(--fs-4); font-weight: 500; min-width: 120px; text-align: center; }
+  .lc-tb { font-size: var(--fs-1); margin-left: auto; }
+  .lc-luoi { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; max-width: 720px; }
+  .lc-thu { font-size: var(--fs-1); color: var(--muted); text-align: center; padding-bottom: 2px; }
+  .lc-o { display: flex; flex-direction: column; justify-content: space-between; min-height: 56px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); font: inherit; color: var(--text); text-align: left; }
+  button.lc-o { cursor: pointer; } button.lc-o:hover { border-color: var(--accent); }
+  .lc-o.trong { border: 0; background: none; } .lc-o.sau { background: none; color: var(--hint); } .lc-o.chua { color: var(--hint); }
+  .lc-o.nay { border-color: var(--accent); } .lc-o.chon { border: 2px solid var(--accent); }
+  .lc-ng { font-size: var(--fs-1); color: var(--muted); }
+  .lc-kk { font-size: 10px; color: var(--accent); font-weight: 500; }
+  .lc-so { font-size: var(--fs-4); font-weight: 500; text-align: right; }
+  .lc-ds { margin-top: 12px; font-size: var(--fs-2); line-height: 1.9; max-width: 720px; }
+  .lc-xe { display: inline-block; margin: 0 12px 0 0; white-space: nowrap; }
+  @media (max-width: 760px) { .lc-o { min-height: 46px; padding: 3px 4px; } .lc-so { font-size: var(--fs-3); } .lc-tb { margin-left: 0; flex-basis: 100%; } }
   .cv-2 { display: grid; grid-template-columns: repeat(var(--cv-cot, 3), minmax(0, 1fr)); gap: 16px 24px; margin-top: 8px; }
   .cv-dau { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
   .cv-loai { font-weight: 500; font-size: var(--fs-4); }
@@ -1427,6 +1444,46 @@ function veBcXrTong(kq, ds) {
     ;
 }
 
+/** Lịch tồn xưởng cuối ngày: lưới tháng (T2–CN), mỗi ô số xe sửa chữa trong xưởng lúc 23:59 theo sổ cổng; màu nền đậm dần theo số xe;
+ *  bấm ô xem danh sách xe ngày đó. Dữ liệu: bcTonThang (nhớ 60 giây theo chi nhánh|tháng). */
+const XR_LICH = { cn: null, thang: null, d: null, chon: null, nho: new Map() };
+async function xrLich(cn, thang) {
+  XR_LICH.cn = cn; XR_LICH.thang = thang;
+  const k = cn + '|' + thang, n = XR_LICH.nho.get(k);
+  try {
+    const d = n && Date.now() - n.luc < 60000 ? n.d : await goi('bcTonThang', PHIEN.token, cn, thang);
+    XR_LICH.nho.set(k, { d: d, luc: Date.now() });
+    if (XR_LICH.cn !== cn || XR_LICH.thang !== thang) return;
+    XR_LICH.d = d; if (!XR_LICH.chon || XR_LICH.chon.slice(0, 7) !== thang) XR_LICH.chon = null;
+    veLich();
+  } catch (e) { const el = $('xr-lich'); if (el) el.innerHTML = '<p class="t-do">' + esc(e.message) + '</p>'; }
+}
+function veLich() {
+  const el = $('xr-lich'), L = XR_LICH.d; if (!el || !L) return;
+  const y = +L.thang.slice(0, 4), m = +L.thang.slice(5, 7), soNgay = new Date(y, m, 0).getDate(), lech = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const vals = Object.values(L.ngay).filter(Boolean).map(x => x.n), max = Math.max(1, ...vals), min = vals.length ? Math.min(...vals) : 0;
+  const thangKe = dt => { const x = new Date(y, m - 1 + dt, 1); return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2); };
+  let o = '';
+  for (let i = 0; i < lech; i++) o += '<div class="lc-o trong"></div>';
+  for (let i = 1; i <= soNgay; i++) {
+    const d = L.thang + '-' + ('0' + i).slice(-2), x = L.ngay[d];
+    if (d > L.nay) { o += '<div class="lc-o sau"><span class="lc-ng">' + i + '</span></div>'; continue; }
+    if (!x) { o += '<div class="lc-o chua" title="Trước lần kiểm kê đầu tiên: chưa có số liệu"><span class="lc-ng">' + i + '</span><span class="lc-so">–</span></div>'; continue; }
+    const a = (0.06 + 0.34 * (max > min ? (x.n - min) / (max - min) : 0.5)).toFixed(2);   // đậm dần từ ngày ít xe nhất tới ngày nhiều nhất
+    o += '<button class="lc-o' + (XR_LICH.chon === d ? ' chon' : '') + (d === L.nay ? ' nay' : '') + '" data-lich-ngay="' + d + '" style="background:rgba(59,91,219,' + a + ')" title="' + ngayVN(d) + ': ' + x.n + ' xe' + (x.kk ? ', ngày chốt kiểm kê' : '') + '">'
+      + '<span class="lc-ng">' + i + (x.kk ? ' <span class="lc-kk">KK</span>' : '') + '</span><span class="lc-so">' + x.n + '</span></button>';
+  }
+  const c = XR_LICH.chon && L.ngay[XR_LICH.chon];
+  const co = Object.keys(L.ngay).filter(d => L.ngay[d]);
+  const tb = co.length ? Math.round(co.reduce((s2, d) => s2 + L.ngay[d].n, 0) / co.length) : null;
+  el.innerHTML = '<div class="lc-dau"><button class="btn" data-lich-thang="' + thangKe(-1) + '">‹</button><span class="lc-ten">Tháng ' + m + '/' + y + '</span>'
+    + (L.thang < L.nay.slice(0, 7) ? '<button class="btn" data-lich-thang="' + thangKe(1) + '">›</button>' : '<span class="lc-cho"></span>')
+    + (tb !== null ? '<span class="mo lc-tb">Cao nhất ' + Math.max(...co.map(d => L.ngay[d].n)) + ' · thấp nhất ' + Math.min(...co.map(d => L.ngay[d].n)) + ' · trung bình ' + tb + ' xe</span>' : '') + '</div>'
+    + '<div class="lc-luoi">' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(t => '<div class="lc-thu">' + t + '</div>').join('') + o + '</div>'
+    + (c ? '<div class="lc-ds"><b>' + ngayVN(XR_LICH.chon) + ': ' + c.n + ' xe</b> ' + c.ds.map(x => '<span class="lc-xe">' + esc(x[0]) + (x[1] ? ' <span class="mo">' + esc(x[1]) + '</span>' : '') + '</span>').join('') + '</div>' : '')
+    + '<div class="bc-chu">Theo sổ cổng: lần chốt kiểm kê gần nhất cộng xe vào, trừ xe ra tới 23:59 mỗi ngày; không tính xe mới, xe công ty; xe đang ra tạm vẫn tính. "–": trước lần kiểm kê đầu tiên. KK: ngày chốt kiểm kê, số có thể nhảy do sửa xe ghi sót. Bấm một ngày để xem danh sách xe.</div>';
+}
+
 const phutXr = p => p >= 60 ? Math.floor(p / 60) + ' giờ' + (p % 60 ? ' ' + (p % 60) + ' phút' : '') : p + ' phút';
 
 /** Đối chiếu cổng xe cho Kế toán (Tổng hợp → Cổng xe, tài khoản ADMIN): bảo vệ là nguồn xe thực tế vào/ra;
@@ -1601,7 +1658,10 @@ function veBcXr(d) {
         x.khongThay ? do_(x.khongThay) : 0, x.huy || 0, x.lt == null ? '–' : x.lt, x.ltKhongCong == null ? '–' : x.ltKhongCong ? do_(x.ltKhongCong) : 0,
         (k => k === null ? '–' : k + '%')(khop(x.lt, x.ltKhongCong, x.vaoKhongLt || 0))])), Array.from({ length: d.coCty ? 19 : 18 }, (_, i) => i + 1), 10, 'Chưa có dữ liệu.'),
       'Khớp LT ↔ cổng (ước tính): xe dịch vụ có ở cả lễ tân và sổ cổng / xe có ở ít nhất một nguồn, khớp trong ±1 ngày. Dùng để quyết định sau giai đoạn chạy song song.')
+    // Lịch tồn xưởng cuối ngày (người dùng chốt 19/12/2026): cuối trang chi nhánh, tải riêng (bcTonThang)
+    + (xt ? '<div class="card"><h2 class="card-title">' + (++stt) + '. Tồn xưởng cuối ngày (xe sửa chữa)</h2><div id="xr-lich"><p class="mo">Đang tải…</p></div></div>' : '')
     + (dash ? '<div class="card"><h2 class="card-title">Ghi chú</h2>' + ghiChuXr + (tlKhop === null ? '' : '<div class="bc-chu">Lễ tân ↔ cổng khớp ngày ' + ngayVN(d.ngay) + ': ' + tlKhop + '% (ước tính).</div>') + '</div>' : '');
+  if (xt) xrLich(d.cn, XR_LICH.cn === d.cn && XR_LICH.thang ? XR_LICH.thang : d.ngay.slice(0, 7));
   // Điện thoại: các bảng chi tiết thu gọn, bấm tiêu đề để mở (phản biện 19/12/2026)
   if (dash && matchMedia('(max-width: 760px)').matches) document.querySelectorAll('#bc-nd .card.co-gon').forEach(c => c.classList.add('gon'));
 }
@@ -2502,6 +2562,10 @@ $('bc-nd').onclick = e => {
   if (e.target.closest('[data-ngau-nhien]')) { e.preventDefault(); veNgauNhien(); }
   const xc = e.target.closest('[data-xr-cn]');
   if (xc) { BC.cn = xc.dataset.xrCn; bcTai(); window.scrollTo(0, 0); return; }
+  const lng = e.target.closest('[data-lich-ngay]');
+  if (lng) { XR_LICH.chon = XR_LICH.chon === lng.dataset.lichNgay ? null : lng.dataset.lichNgay; veLich(); return; }
+  const lth = e.target.closest('[data-lich-thang]');
+  if (lth) { $('xr-lich').innerHTML = '<p class="mo">Đang tải…</p>'; xrLich(XR_LICH.cn, lth.dataset.lichThang); return; }
   const xk = e.target.closest('[data-xt-khau]');
   if (xk) { BC.xtKhau = BC.xtKhau === xk.dataset.xtKhau ? '' : xk.dataset.xtKhau; veBcXr(BC.xr); const ds = $('xr-ds'); if (ds && BC.xtKhau) ds.scrollIntoView({ behavior: 'smooth' }); return; }
   const xn = e.target.closest('[data-xr-ngay]');
