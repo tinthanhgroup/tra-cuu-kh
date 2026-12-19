@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tra cứu dịch vụ bảo dưỡng</title>
+<title>Ra vào cổng – Hyundai Tín Thanh</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
 <style>
   /* Phong cách "Giao diện 1 – tinh tế": Kien truc agent/giao-dien-1-tinh-te/QUY_CHUAN.md */
@@ -458,6 +458,16 @@
   .bc-so > div.bam { cursor: pointer; transition: border-color .15s; }
   .bc-so > div.bam:hover { border-color: var(--accent); }
   .xr-phu { font-size: var(--fs-1); margin-top: 4px; }
+  /* Toàn hệ thống: mỗi chi nhánh một thẻ, bấm vào xem chi tiết (19/12/2026) */
+  .xr-cn-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 16px 0; }
+  .xr-cn-luoi .card { margin: 0; cursor: pointer; transition: border-color .15s; }
+  .xr-cn-luoi .card:hover { border-color: var(--accent); }
+  .xr-cn .o-xem { font-size: var(--fs-1); color: var(--accent); font-weight: 500; }
+  .xr-cn-so { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 10px 0 6px; }
+  .xr-cn-so > div { display: flex; flex-direction: column; min-width: 0; }
+  .xr-cn-so .nhan { font-size: var(--fs-1); color: var(--muted); }
+  .xr-cn-so b { font-size: var(--fs-5); font-weight: 500; line-height: 1.3; }
+  .xr-cn-so .mo { font-size: 11px; }
   .kh-thanh { display: flex; height: 18px; border-radius: 4px; overflow: hidden; margin: 14px 0 12px; background: var(--line); }
   .kh-thanh i { display: block; height: 100%; }
   .kh-ds { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -496,7 +506,7 @@
 </head>
 <body>
 <div class="topbar"><div class="topbar-in">
-  <h1>Tra cứu dịch vụ bảo dưỡng<span class="cn" id="cn"></span></h1>
+  <h1>Ra vào cổng<span class="cn" id="cn"></span></h1>
   <span class="ai" id="ai"></span>
   <button id="thoat" hidden>Thoát</button>
 </div></div>
@@ -675,19 +685,19 @@ function goi(ham, ...thamSo) {
 const KHOA_PHIEN = new URLSearchParams(location.search).get('nhung') === 'tonghop' ? 'gtgt_bh' : 'gtgt';
 function luuPhien(p) { PHIEN = p; try { localStorage.setItem(KHOA_PHIEN, JSON.stringify(p)); } catch (e) {} }
 function hien(man) {
-  if (man === 'tra' && META.vai === 'letan') man = 'lt';
+  // Tra cứu tạm dừng (người dùng chốt 19/12/2026): không còn màn hình tra; Lễ tân về màn hình Lễ tân, tài khoản khác về Tổng hợp
+  if (man === 'tra') man = META && META.vai === 'letan' ? 'lt' : 'bc';
   // Bảo vệ dùng trang riêng bv.html (Cổng xe, người dùng chốt 12/12/2026)
   // Bảo vệ chi nhánh khác (BAOVEPY…): bv.html?tk=<mã> (18/12/2026)
   if (man !== 'dn' && META && META.vai === 'baove') { location.href = 'bv.html' + (PHIEN && PHIEN.ma && PHIEN.ma !== 'BAOVE' ? '?tk=' + encodeURIComponent(PHIEN.ma) : ''); return; }
-  if (man === 'tra' && META.vai === 'baocao') man = 'bc';
   $('man-dn').hidden = man !== 'dn'; $('man-tra').hidden = man !== 'tra'; $('man-lt').hidden = man !== 'lt'; $('man-bc').hidden = man !== 'bc';
   $('thoat').hidden = man === 'dn';
   $('ai').textContent = man !== 'dn' ? PHIEN.ma : '';
   $('cn').hidden = man === 'dn' || man === 'bc';
-  document.querySelector('.topbar h1').firstChild.textContent = man === 'lt' ? 'Lễ tân dịch vụ' : man === 'bc' ? 'Tổng hợp' : 'Tra cứu dịch vụ bảo dưỡng';
+  document.querySelector('.topbar h1').firstChild.textContent = man === 'lt' ? 'Lễ tân dịch vụ' : 'Ra vào cổng';
   clearInterval(LT.hen);
   if (man === 'bc') {
-    $('bc-ve').hidden = META.vai === 'baocao' || NHUNG;
+    $('bc-ve').hidden = TRA_DUNG || META.vai === 'baocao' || NHUNG;
     if (!$('bc-ngay').value) $('bc-ngay').value = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
     bcTai();
   } else if (man === 'lt') {
@@ -717,12 +727,12 @@ async function dangNhap() {
   $('loi-dn').textContent = ''; $('nut-dn').disabled = true;
   try {
     const r = await goi('dangNhap', $('ma').value, $('mk').value);
-    META = r.meta; luuPhien({ token: r.token, ma: r.ma, het: r.het }); $('mk').value = ''; hien(NHUNG ? 'bc' : META.moDau || 'tra');
+    META = r.meta; luuPhien({ token: r.token, ma: r.ma, het: r.het }); $('mk').value = ''; hien(NHUNG ? 'bc' : META.moDau || 'bc');
   } catch (e) { $('loi-dn').textContent = e.message; }
   $('nut-dn').disabled = false;
 }
 
-function thoat() { PHIEN = null; BC_NHO.clear(); BC.cn = null; BC.muc = null; try { localStorage.removeItem(KHOA_PHIEN); sessionStorage.removeItem(KHOA_PHIEN); } catch (e) {} $('ket-qua').innerHTML = ''; hien('dn'); }
+function thoat() { PHIEN = null; BC_NHO.clear(); BC_XR.clear(); BC.cn = null; BC.muc = null; try { localStorage.removeItem(KHOA_PHIEN); sessionStorage.removeItem(KHOA_PHIEN); } catch (e) {} $('ket-qua').innerHTML = ''; hien('dn'); }
 /** Hết phiên: trang thường thì đăng nhập lại; nhúng BH thì tự xin phiên mới bằng phiên BH, không hiện ô đăng nhập. */
 function hetPhien() { thoat(); if (NHUNG) vaoBH(); else $('loi-dn').textContent = 'Hết phiên làm việc, đăng nhập lại.'; }
 /** Nhúng BH: lấy phiên từ đăng nhập trang BH trên máy (cùng địa chỉ); lỗi thì báo kèm nút Thử lại, không có ô đăng nhập. */
@@ -1320,6 +1330,62 @@ function xrInGc(d) {
   window.print();
 }
 
+/** Số liệu tóm tắt Cổng xe một chi nhánh (trang Toàn hệ thống). Cách tính giống veBcXr: "Cần kiểm tra" chỉ tới ngày đủ dữ liệu DMS. */
+function xrTomTat(d) {
+  const xt = d.dsTrong || [], laMoi = x => x.nhom === 'Xe mới', mocDms = d.mocDms || '';
+  const ngayDu = !d.den ? '' : d.ngay < d.den ? d.ngay : (() => { const x = new Date(d.den + 'T12:00:00+07:00'); x.setDate(x.getDate() - 1); return x.toISOString().slice(0, 10); })();
+  const xd = (d.xuHuong || []).find(x => x.ngay === ngayDu) || null;
+  const ngayCong = x => (x.cong.match(/\d{4}-\d{2}-\d{2}/) || [''])[0];
+  const raMo = (d.moKhongTrong || []).filter(x => /^Ra cổng/.test(x.cong) && ngayCong(x) < (mocDms.slice(0, 10) || d.den)).length;
+  const khongLenh = xt.filter(x => !laMoi(x) && !x.ro && !(mocDms && x.vao && x.vao.slice(0, 16) > mocDms)).length;
+  const chuaTT = xd ? xd.chua + xd.mo : 0, thieu = xd && xd.thieu || 0, khongVao = xd && xd.khongVao || 0;
+  const ktDs = [[chuaTT, 'ra chưa đủ thanh toán'], [thieu, 'đã thanh toán chưa ghi ra'], [raMo, 'đã ra, lệnh DMS còn mở'], [khongLenh, 'trong xưởng không có lệnh mở'], [khongVao, 'DMS mở lệnh, cổng không ghi vào']].filter(a => a[0]);
+  return { cn: d.cn, trong: xt.length, moi: xt.filter(laMoi).length, qua7: xt.filter(x => x.ngay > XT_CAM).length, qua15: xt.filter(x => x.ngay > d.lauNgay).length,
+    vao: d.nay.vao.length, ra: d.nay.cong.length, ngoai: d.dangTam.length + (d.ctyNgoai || []).length, tamQua: d.dangTam.filter(r => r.qua).length,
+    kt: ktDs.reduce((s, a) => s + a[0], 0), ktChi: ktDs.map(a => a[0] + ' ' + a[1]).join(' · '), ngayDu: ngayDu, lanKK: d.lanKK, kkMo: d.kkMo,
+    kkQua: !d.lanKK || (Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5 > (d.kkNhac || 35) };
+}
+
+const xrCtyGhi = 'Sẵn sàng: xe đang ở chi nhánh, dùng được. Bên ngoài: bảo vệ đã ghi ra, chưa ghi về. Xe chi nhánh khác chỉ hiện khi đang ra ngoài từ cổng chi nhánh này. Hiện chỉ bảo vệ Phú Yên ghi xe công vụ.';
+/** Bảng xe công vụ: Sẵn sàng lên đầu (người dùng chốt 19/12/2026: biết ngay xe nào dùng được). ds: ctyDs (kèm cn nếu coCn). */
+function xrCtyBang(ds, bang, coCn) {
+  const nay = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+  const xs = ds.slice().sort((a, b) => (!!a.ra - !!b.ra) || (b.nha - a.nha) || (a.b < b.b ? -1 : 1));
+  return bang(['Xe', 'Biển số'].concat(coCn ? ['Chi nhánh'] : [], ['Tình trạng', 'Chi tiết']), xs.map(x => {
+    const r = x.ra, di = r ? (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)) : '';
+    return [esc(x.m) + (x.nha ? '' : ' <span class="mo">xe chi nhánh khác</span>'), esc(x.b)].concat(coCn ? [esc(TEN_CN[x.cn] || x.cn)] : [],
+      [r ? tag('Bên ngoài', 'cam') : tag('Sẵn sàng', 'xanh'),
+       r ? [esc(r.lyDo || ''), r.nguoi ? esc(r.nguoi) + ' lái' : '', 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : ''), 'đã đi ' + di].filter(Boolean).join(' · ') : '<span class="dash">–</span>']);
+  }), [], 0, 'Chưa có xe công vụ.');
+}
+
+/** Cổng xe – Toàn hệ thống (người dùng chốt 19/12/2026): tổng các chi nhánh, mỗi chi nhánh một thẻ (bấm xem chi tiết), xe công vụ. */
+function veBcXrTong(kq, ds) {
+  veCnBc({ cn: 'ALL', cacCn: ds });
+  const tt = kq.map(xrTomTat), cong = k => tt.reduce((s, x) => s + x[k], 0), d0 = kq[0], nVao = ngayNgan(d0.ngay);
+  const tenCn = c => esc(TEN_CN[c] || c), theoCn = k => tt.map(x => tenCn(x.cn) + ' ' + x[k]).join(' · ');
+  const bang = (dau, hang, phai, gioi, trong) => bangBc(['STT'].concat(dau), hang.map((h, i) => [i + 1].concat(h)), [0].concat(phai.map(i => i + 1)), gioi, trong || 'Không có.');
+  const o2 = (nhan, so, phu, van) => '<div><div class="nhan">' + nhan + (van ? ' ' + tag(van, 'do') : '') + '</div><div class="so">' + so + '</div>' + (phu ? '<div class="phu">' + phu + '</div>' : '') + '</div>';
+  const q15 = cong('qua15');
+  const oTren = [o2('Xe trong xưởng', cong('trong'), theoCn('trong')), o2('Nằm xưởng quá ' + XT_CAM + ' ngày', cong('qua7'), theoCn('qua7'), q15 ? q15 + ' quá ' + d0.lauNgay + ' ngày' : ''),
+    o2('Xe vào ' + nVao, cong('vao'), theoCn('vao')), o2('Xe ra cổng ' + nVao, cong('ra'), theoCn('ra')), o2('Cần kiểm tra', cong('kt'), theoCn('kt'), cong('kt') ? 'xem chi nhánh' : '')];
+  const so = (nhan, v, phu, doV) => '<div><span class="nhan">' + nhan + '</span><b' + (doV && v ? ' class="t-do"' : '') + '>' + v + '</b>' + (phu ? '<span class="mo">' + phu + '</span>' : '') + '</div>';
+  const theCn = tt.map(x => '<div class="card xr-cn" data-xr-cn="' + esc(x.cn) + '"><div class="dau-card"><h2 class="card-title">Hyundai ' + tenCn(x.cn) + '</h2><span class="o-xem">Xem chi tiết ›</span></div>'
+    + '<div class="xr-cn-so">' + so('Trong xưởng', x.trong, x.moi ? 'gồm ' + x.moi + ' xe mới' : '') + so('Quá ' + XT_CAM + ' ngày', x.qua7, x.qua15 ? x.qua15 + ' quá ' + d0.lauNgay + ' ngày' : '')
+    + so('Đang ra ngoài', x.ngoai, x.tamQua ? x.tamQua + ' ra tạm quá giờ' : '') + so('Xe vào ' + nVao, x.vao) + so('Xe ra cổng ' + nVao, x.ra) + so('Cần kiểm tra', x.kt, '', true) + '</div>'
+    + '<div class="bc-chu">' + (x.ktChi ? 'Cần kiểm tra (DMS đủ đến ' + ngayNgan(x.ngayDu) + '): ' + x.ktChi + '. ' : '')
+    + 'Kiểm kê: ' + (x.lanKK ? (x.kkQua ? '<span class="t-do">' + ngayVN(x.lanKK) + ', quá 1 tháng</span>' : ngayVN(x.lanKK)) : '<span class="t-do">chưa kiểm kê đầu kỳ</span> (danh sách xe trong xưởng chưa đủ)')
+    + (x.kkMo ? '; đang kiểm kê' : '') + '.</div></div>').join('');
+  const cty = [].concat(...kq.map(d => (d.ctyDs || []).map(x => Object.assign({ cn: d.cn }, x))));
+  const san = cty.filter(x => !x.ra).length;
+  const mocDms = d0.mocDms || '', dmsLuc = mocDms ? mocDms.slice(11, 16) + ' ' + ngayNgan(mocDms) : '';
+  $('bc-nd').innerHTML = '<div class="xr-dau"><h2>Tình trạng xe – Toàn hệ thống</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
+    + '<div class="bc-so xr-so">' + oTren.join('') + '</div>'
+    + '<div class="xr-cn-luoi">' + theCn + '</div>'
+    + (kq.some(d => d.coCty) ? '<div class="card"><div class="dau-card"><h2 class="card-title">Xe công vụ</h2><span class="tong">' + san + '/' + cty.length + ' sẵn sàng</span></div><div class="bc-chu">' + xrCtyGhi + '</div>'
+      + xrCtyBang(cty, bang, new Set(cty.map(x => x.cn)).size > 1) + '</div>' : '');
+}
+
 const phutXr = p => p >= 60 ? Math.floor(p / 60) + ' giờ' + (p % 60 ? ' ' + (p % 60) + ' phút' : '') : p + ' phút';
 
 /** Đối chiếu cổng xe cho Kế toán (Tổng hợp → Cổng xe, tài khoản ADMIN): bảo vệ là nguồn xe thực tế vào/ra;
@@ -1447,7 +1513,8 @@ function veBcXr(d) {
     + ((d.loiNguon || []).length ? '<div class="bc-chu t-do"><b>Nguồn dữ liệu lỗi:</b> ' + d.loiNguon.map(esc).join(' ') + '</div>' : '')
     + (dash ? '' : ghiChuXr)
     + theTrong
-    + (ctyNgoai.length ? the('Xe công ty đang ra ngoài', bang(cotNg(['Ngày', 'Ra', 'Biển số', 'Model', 'Lý do', 'Người lái', 'Đã đi']),
+    + ((d.ctyDs || []).length ? the('Xe công vụ', xrCtyBang(d.ctyDs, bang, false), xrCtyGhi) : '')
+    + (!d.ctyDs && ctyNgoai.length ? the('Xe công ty đang ra ngoài', bang(cotNg(['Ngày', 'Ra', 'Biển số', 'Model', 'Lý do', 'Người lái', 'Đã đi']),
       ctyNgoai.map(r => dongNg([ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.m), esc(r.lyDo), esc(r.nguoi), gioCty(r)], r)), [])) : '')
     + (d.dangTam.length ? the('Xe đang ra tạm chưa về', bang(['Ngày', 'Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Đã đi'],
       d.dangTam.map(r => [ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.qua ? do_(phutXr(r.phut)) : phutXr(r.phut)]), [])) : '')
@@ -1532,6 +1599,7 @@ const NHUNG_MUC = NHUNG ? ({ lt: 'lt', ls: 'ls' }[new URLSearchParams(location.s
 if (NHUNG) document.documentElement.classList.add('nhung');
 /** Nhớ kết quả báo cáo theo (chức năng, chi nhánh) 10 phút: bấm lại chi nhánh đã xem hiện ngay, không gọi lại máy chủ. */
 const BC_NHO = new Map();
+const BC_XR = new Map();   // Cổng xe: chi nhánh|ngày → { d, luc }
 function goiNho(ham, cn) {
   const k = ham + '|' + cn, o = BC_NHO.get(k);
   if (o && Date.now() - o.luc < 600000) return o.p;
@@ -1542,6 +1610,7 @@ function goiNho(ham, cn) {
 }
 /** Chi nhánh mặc định của người đăng nhập (trang Tổng hợp): theo chi nhánh của tài khoản, Bảo Lộc xem trang Đà Lạt, không rõ thì NT. */
 const cnMacDinh = () => ({ BL: 'ĐL' })[META.chi_nhanh] || META.chi_nhanh || 'NT';   // muc: 'lt' Lễ tân, 'ls' Công việc cần làm sớm, 'nb' Nhắc bảo dưỡng
+const TRA_DUNG = true;   // tra cứu tạm dừng 19/12/2026: biển số không còn là liên kết mở tra cứu
 const TEN_CN = { NT: 'Nha Trang', 'ĐL': 'Đà Lạt', PY: 'Phú Yên', BL: 'Bảo Lộc', ALL: 'Toàn hệ thống' };
 
 // ---------- Nhắc bảo dưỡng (project 26. Nhac bao duong: dữ liệu nhacbd_*.json do danh_sach_tuan.py ghi mỗi thứ Tư) ----------
@@ -1636,7 +1705,7 @@ function veBcNb(d) {
   const lyDo = k => String(k).replace(/^Nhóm lỗi \d+ \((.+)\) → (.+)$/, (_, a, b) => a + ', ' + ({ 'gửi SMS': 'chuyển SMS', 'gọi': 'chuyển gọi', 'ngừng ZNS': 'ngừng gửi ZNS' }[b] || b));
   const cong = (x, tien) => Object.keys(x).filter(k => k.startsWith(tien)).reduce((s, k) => s + x[k], 0);
   const khac = Object.values(t.khac || {}).reduce((s, v) => s + v, 0);
-  const bien = b => '<a href="#" data-nb="' + esc(b) + '">' + esc(b) + '</a>';
+  const bien = b => TRA_DUNG ? esc(b) : '<a href="#" data-nb="' + esc(b) + '">' + esc(b) + '</a>';
   const nhieuNhat = Object.entries(t.bo || {}).sort((a, b) => b[1] - a[1]);
   const tuan = (d.tuan || []).slice().reverse();
   $('bc-nd').innerHTML = '<div class="dv-trang">' + '<a href="#" class="lien nb-ve" data-muc="dv">← ' + (NHUNG ? 'Quay lại' : '1. Tổng hợp') + '</a>' + '<div class="bc-so">' + o('Tuần ' + t.tuan + ': danh sách gửi', tien(t.gui || 0)) + o('Gọi', tien(t.goi || 0))
@@ -2044,7 +2113,7 @@ function veBcDv(d) {
   const tenLoai = k => k === 'Đồng sơn tiền mặt' ? 'Đồng sơn TM' : k;   // viết tắt cho gọn (người dùng chốt 27/11/2026)
   const cotKt = cot.filter(k => k !== 'Bảo hành');   // cột lượt tự khai thác
   const tagX = x => xLuot.length > 1 ? '<span class="dv-x" style="background:' + DV_MAU[x] + '"></span>' : '';
-  const bienSo = b => tagX(b.x) + (META.vai === 'baocao' ? esc(b.b) : '<a href="#" data-nb="' + esc(b.b) + '">' + esc(b.b) + '</a>');
+  const bienSo = b => tagX(b.x) + (META.vai === 'baocao' || TRA_DUNG ? esc(b.b) : '<a href="#" data-nb="' + esc(b.b) + '">' + esc(b.b) + '</a>');
   const tipLenh = b => (xLuot.length > 1 ? DV_TEN_X[b.x] + ' · ' : '') + tenLoai(b.loai) + ' · ' + trD(b.tien) + ' tr' + (b.tt ? ' · ' + b.tt : '') + (b.nd ? '\n' + b.nd : '');
 
   const ngay10 = ngay30.slice(-20), luot10 = {};   // 20 ngày gần nhất (người dùng chốt 27/11/2026)
@@ -2206,7 +2275,7 @@ function veBcNbTong(d) {
 function veNgauNhien() {
   const ds = ((NB || {}).ds || []).slice();
   for (let i = ds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ds[i], ds[j]] = [ds[j], ds[i]]; }
-  $('nb-nn').innerHTML = '<div class="bc-chu" style="margin:0 0 8px">Xe ngẫu nhiên: ' + ds.slice(0, 5).map(x => '<a href="#" data-nb="' + esc(x[0]) + '">' + esc(x[0]) + '</a>').join(', ') + '</div>';
+  $('nb-nn').innerHTML = '<div class="bc-chu" style="margin:0 0 8px">Xe ngẫu nhiên: ' + ds.slice(0, 5).map(x => TRA_DUNG ? esc(x[0]) : '<a href="#" data-nb="' + esc(x[0]) + '">' + esc(x[0]) + '</a>').join(', ') + '</div>';
 }
 
 /** Bảng Tổng hợp; quá `gioi` dòng thì ẩn phần sau, có nút "Xem thêm". */
@@ -2268,7 +2337,17 @@ async function bcTai() {
   nd.dataset.dangXem = BC.muc;   // không dùng data-muc: bấm trong trang sẽ bị hiểu là chuyển mục (lỗi lọc 01/12/2026)
   try {
     if (BC.muc === 'dn') veBcDn(await goi('bcDangNhap', PHIEN.token));
-    else if (BC.muc === 'xr') veBcXr(await goi('bcXeRa', PHIEN.token, $('bc-ngay').value, BC.cn));
+    else if (BC.muc === 'xr') {
+      // Toàn hệ thống đầu tiên, mặc định khi vào (người dùng chốt 19/12/2026: anh Nam điều hành NT và PY cần xem tổng hợp nhanh).
+      // Tải các chi nhánh song song; bấm vào chi nhánh dùng lại kết quả vừa tải (≤ 60 giây)
+      const cacXr = META.xemXr || [], ds = cacXr.length > 1 ? ['ALL'].concat(cacXr) : cacXr, ngay = $('bc-ngay').value;
+      if (!BC.cn || ds.indexOf(BC.cn) < 0) BC.cn = ds[0];
+      const lay = c => { const k = c + '|' + ngay, n = BC_XR.get(k);
+        if (n && Date.now() - n.luc < 60000) return Promise.resolve(n.d);
+        return goi('bcXeRa', PHIEN.token, ngay, c).then(d => { BC_XR.set(k, { d: d, luc: Date.now() }); return d; }); };
+      if (BC.cn === 'ALL') { const kq = await Promise.all(cacXr.map(lay)); if (luot !== BC_LUOT) return; veBcXrTong(kq, ds); }
+      else { const d = await lay(BC.cn); if (luot !== BC_LUOT) return; veBcXr(Object.assign({}, d, { cacCn: ds })); }
+    }
     else if (BC.muc === 'ls') veBcLs(await goi('bcLamSom', PHIEN.token, BC.cn));
     else if (BC.muc === 'nb') await bcNb();
     else if (BC.muc === 'dv') {
@@ -2380,6 +2459,8 @@ $('bc-nd').onclick = e => {
   const a = e.target.closest('[data-nb]');
   if (a) { e.preventDefault(); hien('tra'); $('bien').value = a.dataset.nb; traCuu(a.dataset.nb); }
   if (e.target.closest('[data-ngau-nhien]')) { e.preventDefault(); veNgauNhien(); }
+  const xc = e.target.closest('[data-xr-cn]');
+  if (xc) { BC.cn = xc.dataset.xrCn; bcTai(); window.scrollTo(0, 0); return; }
   const xk = e.target.closest('[data-xt-khau]');
   if (xk) { BC.xtKhau = BC.xtKhau === xk.dataset.xtKhau ? '' : xk.dataset.xtKhau; veBcXr(BC.xr); const ds = $('xr-ds'); if (ds && BC.xtKhau) ds.scrollIntoView({ behavior: 'smooth' }); return; }
   const xn = e.target.closest('[data-xr-ngay]');
@@ -2417,7 +2498,7 @@ $('thoat').onclick = thoat;
   try { PHIEN = JSON.parse(localStorage.getItem(KHOA_PHIEN)) || JSON.parse(sessionStorage.getItem(KHOA_PHIEN)); } catch (e) {}
   if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) return hetPhien();
   if (PHIEN) {
-    try { META = await goi('layMeta', PHIEN.token); return hien(NHUNG ? 'bc' : META.moDau || 'tra'); } catch (e) { PHIEN = null; }
+    try { META = await goi('layMeta', PHIEN.token); return hien(NHUNG ? 'bc' : META.moDau || 'bc'); } catch (e) { PHIEN = null; }
   }
   // Nhúng trong tab 3 trang BH: chỉ dùng phiên đăng nhập BH, không có ô đăng nhập riêng (chốt 30/11, bỏ hẳn 03/12/2026)
   if (NHUNG) return vaoBH();
