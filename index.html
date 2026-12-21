@@ -440,6 +440,7 @@
   .bc-so.xr-so4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 760px) { .bc-so.xr-so, .bc-so.xr-so4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .bc-so .phu { font-size: var(--fs-1); color: var(--muted); margin-top: 2px; }
+  .bc-so.xr-so .nhan:first-child { flex: none; }   /* số ngay dưới nhãn, các ô thẳng hàng dù có/không dòng phụ (chấm giao diện 21/12/2026) */
   .xr-bd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
   .xr-bd .card { margin-bottom: 0; }
   @media (max-width: 900px) { .xr-bd { grid-template-columns: minmax(0, 1fr); } }
