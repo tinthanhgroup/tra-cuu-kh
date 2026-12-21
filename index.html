@@ -1342,6 +1342,9 @@ const XT_NHOM = lau => [{ ten: '0–3 ngày', tu: 0, den: 3, kieu: '' }, { ten: 
 const xtGhi = x => [x.tam ? 'đang ra tạm' : '', x.them ? 'thêm khi kiểm kê' : '', x.vaoDms ? 'ngày vào theo DMS' : ''].filter(Boolean).join(', ');
 const xtVao = x => x.vaoDms ? ngayVN(x.vao.slice(0, 10)) + ' (DMS)' : ngayGio(x.vao);
 const ngayGio = s => s ? ngayVN(s.slice(0, 10)) + (s.length > 10 ? ' ' + s.slice(11, 16) : '') : '';
+// Xe trong xưởng không còn lệnh DMS mở: nêu lệnh gần nhất (60 ngày) để phân biệt "DMS đã giao xe, xe còn ở bãi" với "chưa có lệnh"
+// (anh Quang báo 21/12/2026). Máy chủ bản cũ không có x.cuoi → ''
+const xtCuoi = x => !('cuoi' in x) || x.ro || x.nhom === 'Xe mới' ? '' : x.cuoi ? 'Lệnh gần nhất ' + ngayNgan(x.cuoi[0]) + (x.cuoi[3] ? ': ' + x.cuoi[3] : '') + ' (' + x.cuoi[1] + ')' : 'Chưa có lệnh trong 60 ngày';
 
 /** Tải Excel báo cáo Cổng xe (Kế toán; người dùng chốt 18/12/2026): xe trong xưởng + xe ra cổng, xe vào, ra tạm của ngày đang xem + 30 ngày. */
 async function xrExcel(d, nut) {
@@ -1356,7 +1359,7 @@ async function xrExcel(d, nut) {
       ws['!cols'] = [{ wch: 5 }].concat(rong.map(w => ({ wch: w }))); return ws; };
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, sheet(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Lệnh DMS còn mở', 'Trạng thái DMS', 'Ghi chú'],
-      (d.dsTrong || []).map(x => [x.b, x.m, x.nhom, xtVao(x), x.ngay, x.ro, x.ttDms, xtGhi(x)]), [12, 16, 10, 17, 8, 22, 18, 18]), 'Xe trong xưởng');
+      (d.dsTrong || []).map(x => [x.b, x.m, x.nhom, xtVao(x), x.ngay, x.ro, x.ttDms || xtCuoi(x), xtGhi(x)]), [12, 16, 10, 17, 8, 22, 30, 18]), 'Xe trong xưởng');
     XLSX.utils.book_append_sheet(wb, sheet(['Giờ', 'Biển số', 'Model', 'Đối chiếu', 'Thanh toán', 'Lệnh', 'Phân loại', 'Ghi'].concat(ng ? ['Người ghi'] : []),
       t.cong.map(r => [r.gio, r.b, r.m, (KQ[r.dc.kq] || r.dc.kq) + (r.dc.ttDms ? ' (DMS: ' + r.dc.ttDms + ')' : ''), r.dc.tt ? ngayVN(r.dc.tt.slice(0, 10)) : '', r.dc.ro || '', r.dc.pl || '',
         [r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '', /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : ''].filter(Boolean).join(', ')].concat(ng ? [r.ng || ''] : [])), [7, 12, 16, 30, 11, 16, 14, 16, 10]), 'Xe ra cổng');
@@ -1598,7 +1601,7 @@ function veBcXr(d) {
         return [esc(x.b) + (x.tam ? ' ' + tag('ra tạm', 'cam') : ''), esc(x.m), x.vao ? ngayNgan(x.vao) + (x.vaoDms ? ' <span class="mo">DMS</span>' : ' <span class="mo">' + esc(x.vao.slice(11)) + '</span>') : '<span class="dash">–</span>',
           x.ngay === null ? n : x.ngay > d.lauNgay ? tag(n, 'do') : x.ngay > XT_CAM ? tag(n, 'cam') : n,
           '<span class="kh-cham" style="background:' + mauKhau(k) + '"></span>' + tenKhau(k),
-          x.ro ? esc(x.ro) + (x.ttDms ? ' <span class="mo">' + esc(x.ttDms) + '</span>' : '') : '<span class="dash">–</span>'];
+          x.ro ? esc(x.ro) + (x.ttDms ? ' <span class="mo">' + esc(x.ttDms) + '</span>' : '') : xtCuoi(x) ? '<span class="mo">' + esc(xtCuoi(x)) + '</span>' : '<span class="dash">–</span>'];
       }), [3], 15, 'Không có xe.') + '</div></div>';
   })();
   const dash = !xt ? '' : (() => {
