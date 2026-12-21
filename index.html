@@ -429,6 +429,7 @@
   .xt-nhom .cot i { display: block; height: 100%; }
   .xt-nhom .h b { font-weight: 500; text-align: right; }
   .xt-nut { display: flex; gap: 8px; flex-wrap: wrap; }
+  .xt-nut .xr-thang { height: 36px; padding: 0 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: var(--fs-3); }
   .xt-loc { display: inline-flex; gap: 4px; margin-right: 8px; }
   .xt-nut .btn.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
   /* Dashboard Cổng xe (người dùng chốt 18/12/2026) */
@@ -1346,31 +1347,76 @@ const ngayGio = s => s ? ngayVN(s.slice(0, 10)) + (s.length > 10 ? ' ' + s.slice
 // (anh Quang báo 21/12/2026). Máy chủ bản cũ không có x.cuoi → ''
 const xtCuoi = x => !('cuoi' in x) || x.ro || x.nhom === 'Xe mới' ? '' : x.cuoi ? 'Lệnh gần nhất ' + ngayNgan(x.cuoi[0]) + (x.cuoi[3] ? ': ' + x.cuoi[3] : '') + ' (' + x.cuoi[1] + ')' : 'Chưa có lệnh trong 60 ngày';
 
-/** Tải Excel báo cáo Cổng xe (Kế toán; người dùng chốt 18/12/2026): xe trong xưởng + xe ra cổng, xe vào, ra tạm của ngày đang xem + 30 ngày. */
+/** Tải Excel báo cáo Cổng xe (Kế toán; người dùng chốt 18/12/2026): xe trong xưởng + xe ra cổng, xe vào, ra tạm của ngày đang xem + 30 ngày.
+ *  Cả tháng (người dùng chốt 21/12/2026): xrExcelThang, 5 sheet: Xe ra cổng, Xe vào, Ra tạm cả tháng (có cột Ngày), Tổng hợp theo ngày, Tồn xưởng cuối ngày. */
+function xrNapXlsx() {
+  return window.XLSX ? Promise.resolve() : new Promise((ok, loi) => { const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = ok; sc.onerror = () => loi(new Error('Không tải được thư viện Excel, thử lại.')); document.head.appendChild(sc); });
+}
+/** Sheet có cột STT đầu; cong = dòng cộng cuối (không STT). */
+function xrSheet(dau, hang, rong, cong) {
+  const ws = XLSX.utils.aoa_to_sheet([['STT'].concat(dau)].concat(hang.map((h, i) => [i + 1].concat(h)), cong ? [[''].concat(cong)] : []));
+  ws['!cols'] = [{ wch: 5 }].concat(rong.map(w => ({ wch: w }))); return ws;
+}
+/** Sheet Xe ra cổng, Xe vào, Ra tạm; coNgay: thêm cột Ngày đầu (bản cả tháng). */
+function xrSheetChiTiet(wb, ct, ng, coNgay) {
+  const KQ = { du: 'Đủ điều kiện', mo: 'Còn lệnh chưa thanh toán', sau: 'Thanh toán sau khi ra', chua: 'Chưa thấy thanh toán', cho: 'Chờ dữ liệu DMS', moi: 'Xe mới' };
+  const LENH = { co: 'Có', cho: 'Chờ DMS', khong: 'Không có lệnh', moi: '' };
+  const N = coNgay ? ['Ngày'] : [], n = r => coNgay ? [ngayVN(r.ngay)] : [], w = coNgay ? [11] : [];
+  XLSX.utils.book_append_sheet(wb, xrSheet(N.concat(['Giờ', 'Biển số', 'Model', 'Đối chiếu', 'Thanh toán', 'Lệnh', 'Phân loại', 'Ghi'], ng ? ['Người ghi'] : []),
+    ct.cong.map(r => n(r).concat([r.gio, r.b, r.m, (KQ[r.dc.kq] || r.dc.kq) + (r.dc.ttDms ? ' (DMS: ' + r.dc.ttDms + ')' : ''), r.dc.tt ? ngayVN(r.dc.tt.slice(0, 10)) : '', r.dc.ro || '', r.dc.pl || '',
+      [r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '', /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : ''].filter(Boolean).join(', ')], ng ? [r.ng || ''] : [])), w.concat([7, 12, 16, 30, 11, 16, 14, 16, 10])), 'Xe ra cổng');
+  XLSX.utils.book_append_sheet(wb, xrSheet(N.concat(['Giờ', 'Biển số', 'Loại', 'Lệnh DMS', 'Lễ tân'], ng ? ['Người ghi'] : []),
+    ct.vao.map(r => n(r).concat([r.gio, r.b, r.nhom, LENH[r.vk.lenh] || '', r.nhom === 'Xe mới' || r.vk.leTan == null ? '' : r.vk.leTan ? 'Có' : 'Chưa'], ng ? [r.ng || ''] : [])), w.concat([7, 12, 10, 14, 8, 10])), 'Xe vào');
+  XLSX.utils.book_append_sheet(wb, xrSheet(N.concat(['Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Vào lại', 'Thời gian']),
+    ct.tam.map(r => n(r).concat([r.gio, r.b, r.lyDo, r.nguoi, r.vaoLai ? ngayGio(r.vaoLai) : 'chưa về', phutXr(r.phut)])), w.concat([7, 12, 18, 16, 17, 14])), 'Ra tạm');
+}
+const XR_TH_DAU = ['Ngày', 'Vào', 'Vào không lệnh', 'Ra cổng', 'Đủ ĐK', 'Chưa TT', 'Còn lệnh mở', 'TT sau', 'Chờ DMS', 'Ra tạm', 'Lễ tân', 'LT không cổng'];
+const XR_TH_RONG = [11, 6, 8, 8, 7, 8, 8, 7, 8, 7, 7, 9];
+const xrThHang = x => [ngayVN(x.ngay), x.vao, x.vaoKhongLenh, x.ra, x.du, x.chua, x.mo, x.sau, x.cho, x.tam, x.lt == null ? '' : x.lt, x.ltKhongCong == null ? '' : x.ltKhongCong];
+const xrTenTep = cn => 'Cong xe ' + ({ 'ĐL': 'DL' }[cn] || cn);
+
 async function xrExcel(d, nut) {
   if (!d) return;
   const cu = nut.textContent; nut.disabled = true; nut.textContent = 'Đang tạo…';
   try {
-    if (!window.XLSX) await new Promise((ok, loi) => { const sc = document.createElement('script');
-      sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; sc.onload = ok; sc.onerror = () => loi(new Error('Không tải được thư viện Excel, thử lại.')); document.head.appendChild(sc); });
-    const t = d.nay, ng = d.coNguoi, KQ = { du: 'Đủ điều kiện', mo: 'Còn lệnh chưa thanh toán', sau: 'Thanh toán sau khi ra', chua: 'Chưa thấy thanh toán', cho: 'Chờ dữ liệu DMS', moi: 'Xe mới' };
-    const LENH = { co: 'Có', cho: 'Chờ DMS', khong: 'Không có lệnh', moi: '' };
-    const sheet = (dau, hang, rong) => { const ws = XLSX.utils.aoa_to_sheet([['STT'].concat(dau)].concat(hang.map((h, i) => [i + 1].concat(h))));
-      ws['!cols'] = [{ wch: 5 }].concat(rong.map(w => ({ wch: w }))); return ws; };
+    await xrNapXlsx();
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Lệnh DMS còn mở', 'Trạng thái DMS', 'Ghi chú'],
+    XLSX.utils.book_append_sheet(wb, xrSheet(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày', 'Lệnh DMS còn mở', 'Trạng thái DMS', 'Ghi chú'],
       (d.dsTrong || []).map(x => [x.b, x.m, x.nhom, xtVao(x), x.ngay, x.ro, x.ttDms || xtCuoi(x), xtGhi(x)]), [12, 16, 10, 17, 8, 22, 30, 18]), 'Xe trong xưởng');
-    XLSX.utils.book_append_sheet(wb, sheet(['Giờ', 'Biển số', 'Model', 'Đối chiếu', 'Thanh toán', 'Lệnh', 'Phân loại', 'Ghi'].concat(ng ? ['Người ghi'] : []),
-      t.cong.map(r => [r.gio, r.b, r.m, (KQ[r.dc.kq] || r.dc.kq) + (r.dc.ttDms ? ' (DMS: ' + r.dc.ttDms + ')' : ''), r.dc.tt ? ngayVN(r.dc.tt.slice(0, 10)) : '', r.dc.ro || '', r.dc.pl || '',
-        [r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '', /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : ''].filter(Boolean).join(', ')].concat(ng ? [r.ng || ''] : [])), [7, 12, 16, 30, 11, 16, 14, 16, 10]), 'Xe ra cổng');
-    XLSX.utils.book_append_sheet(wb, sheet(['Giờ', 'Biển số', 'Loại', 'Lệnh DMS', 'Lễ tân'].concat(ng ? ['Người ghi'] : []),
-      t.vao.map(r => [r.gio, r.b, r.nhom, LENH[r.vk.lenh] || '', r.nhom === 'Xe mới' || r.vk.leTan == null ? '' : r.vk.leTan ? 'Có' : 'Chưa'].concat(ng ? [r.ng || ''] : [])), [7, 12, 10, 14, 8, 10]), 'Xe vào');
-    XLSX.utils.book_append_sheet(wb, sheet(['Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Vào lại', 'Thời gian'],
-      t.tam.map(r => [r.gio, r.b, r.lyDo, r.nguoi, r.vaoLai ? ngayGio(r.vaoLai) : 'chưa về', phutXr(r.phut)]), [7, 12, 18, 16, 17, 14]), 'Ra tạm');
-    XLSX.utils.book_append_sheet(wb, sheet(['Ngày', 'Vào', 'Vào không lệnh', 'Ra cổng', 'Đủ ĐK', 'Chưa TT', 'Còn lệnh mở', 'TT sau', 'Chờ DMS', 'Ra tạm', 'Lễ tân', 'LT không cổng'],
-      d.xuHuong.slice().reverse().map(x => [ngayVN(x.ngay), x.vao, x.vaoKhongLenh, x.ra, x.du, x.chua, x.mo, x.sau, x.cho, x.tam, x.lt == null ? '' : x.lt, x.ltKhongCong == null ? '' : x.ltKhongCong]),
-      [11, 6, 8, 8, 7, 8, 8, 7, 8, 7, 7, 9]), '30 ngày');
-    XLSX.writeFile(wb, 'Cong xe ' + ({ 'ĐL': 'DL' }[d.cn] || d.cn) + ' ' + d.ngay.split('-').reverse().join('-') + '.xlsx');
+    xrSheetChiTiet(wb, d.nay, d.coNguoi, false);
+    XLSX.utils.book_append_sheet(wb, xrSheet(XR_TH_DAU, d.xuHuong.slice().reverse().map(xrThHang), XR_TH_RONG), '30 ngày');
+    XLSX.writeFile(wb, xrTenTep(d.cn) + ' ' + d.ngay.split('-').reverse().join('-') + '.xlsx');
+  } catch (e) { $('bc-loi').textContent = e.message; }
+  finally { nut.disabled = false; nut.textContent = cu; }
+}
+
+/** Các tháng chọn được: từ tháng bắt đầu ghi cổng tới tháng này, mới nhất trước. */
+function xrCacThang(d) {
+  const nay = (d.ngay || '').slice(0, 7), dau = (d.batDau || d.ngay || '').slice(0, 7), ds = [];
+  for (let t = nay; t && t >= dau && ds.length < 24; ) {
+    ds.push(t);
+    const y = +t.slice(0, 4), m = +t.slice(5, 7) - 1;
+    t = m ? y + '-' + ('0' + m).slice(-2) : (y - 1) + '-12';
+  }
+  return ds;
+}
+
+async function xrExcelThang(cn, thang, nut) {
+  if (!cn || !thang) return;
+  const cu = nut.textContent; nut.disabled = true; nut.textContent = 'Đang tạo…';
+  try {
+    const [d, ton] = await Promise.all([goi('bcXeRa', PHIEN.token, '', cn, thang), goi('bcTonThang', PHIEN.token, cn, thang), xrNapXlsx()]);
+    const wb = XLSX.utils.book_new();
+    xrSheetChiTiet(wb, d.thangCt, d.coNguoi, true);
+    const th = d.xuHuong, tong = i => th.reduce((s, x) => s + (+xrThHang(x)[i] || 0), 0);
+    XLSX.utils.book_append_sheet(wb, xrSheet(XR_TH_DAU, th.map(xrThHang), XR_TH_RONG,
+      th.length ? ['Cộng'].concat(XR_TH_DAU.slice(1).map((_, i) => tong(i + 1))) : null), 'Tổng hợp theo ngày');
+    const THU = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    const hangTon = Object.keys(ton.ngay || {}).sort().map(k => { const x = ton.ngay[k];
+      return [ngayVN(k), THU[new Date(k + 'T12:00:00+07:00').getUTCDay()], x ? x.n : '', x && x.kk ? 'Kiểm kê' : '']; });
+    XLSX.utils.book_append_sheet(wb, xrSheet(['Ngày', 'Thứ', 'Xe trong xưởng cuối ngày', 'Ghi chú'], hangTon, [11, 6, 12, 10]), 'Tồn xưởng cuối ngày');
+    XLSX.writeFile(wb, xrTenTep(d.cn) + ' thang ' + thang.slice(5) + '-' + thang.slice(0, 4) + '.xlsx');
   } catch (e) { $('bc-loi').textContent = e.message; }
   finally { nut.disabled = false; nut.textContent = cu; }
 }
@@ -1594,7 +1640,9 @@ function veBcXr(d) {
     const xtLoc = xt.filter(x => !khauLoc || khau(x) === khauLoc);
     return '<div class="card" id="xr-ds"><div class="dau-card"><h2 class="card-title">' + (++stt) + '. Danh sách xe trong xưởng' + (khauLoc ? ': ' + tenKhau(khauLoc) + ' (' + xtLoc.length + ')' : ' (' + xt.length + ')') + '</h2>'
       + '<div class="xt-nut">' + (khauLoc ? '<button class="btn" data-xt-khau="">Bỏ lọc</button>' : '')
-      + '<button class="btn" data-xr-excel>Tải Excel</button><button class="btn" data-xr-in>In giao ca</button></div></div>'
+      + '<button class="btn" data-xr-excel>Tải Excel</button>'
+      + '<select id="xr-thang" class="xr-thang" title="Tháng tải Excel">' + xrCacThang(d).map(t => '<option value="' + t + '">' + t.slice(5) + '/' + t.slice(0, 4) + '</option>').join('') + '</select>'
+      + '<button class="btn" data-xr-excel-thang>Tải Excel tháng</button><button class="btn" data-xr-in>In giao ca</button></div></div>'
       + '<div class="bc-chu">Xe nằm lâu nhất lên đầu; cam: quá ' + XT_CAM + ' ngày, đỏ: quá ' + d.lauNgay + ' ngày; "~": ngày vào ước tính theo lệnh DMS (xe nằm sẵn lúc kiểm kê). Khâu theo DMS lúc ' + dmsLuc + '. Bấm nhóm khâu ở biểu đồ để lọc.</div>'
       + '<div class="xt-bang">' + bang(['Biển số', 'Model', 'Vào', 'Số ngày', 'Khâu (DMS)', 'Lệnh còn mở'], xtLoc.map(x => {
         const k = khau(x), n = x.ngay === null ? '<span class="dash">–</span>' : (x.vaoDms ? '~' : '') + x.ngay;
@@ -2614,6 +2662,8 @@ $('bc-nd').onclick = e => {
   if (gt && matchMedia('(max-width: 760px)').matches) { gt.parentElement.classList.toggle('gon'); return; }
   const xe = e.target.closest('[data-xr-excel]');
   if (xe) xrExcel(BC.xr, xe);
+  const xet = e.target.closest('[data-xr-excel-thang]');
+  if (xet) xrExcelThang(BC.xr && BC.xr.cn, ($('xr-thang') || {}).value, xet);
   if (e.target.closest('[data-xr-in]')) xrInGc(BC.xr);
   const bh = e.target.closest('[data-bh]');
   if (bh) { DV_BH.boNgap = bh.dataset.bh === 'true'; veBh(); }
