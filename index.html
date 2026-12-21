@@ -497,7 +497,7 @@
   .lc-gon .lc-tb { margin-left: auto; flex-basis: auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .lc-gon .lc-luoi { gap: 3px; }
   .lc-gon .lc-thu { font-size: var(--fs-1); padding: 0; }
-  .lc-gon .lc-o { min-height: 24px; padding: 1px 5px; flex-direction: row; align-items: baseline; justify-content: space-between; }
+  .lc-gon .lc-o { min-height: 34px; padding: 1px 6px; flex-direction: row; align-items: center; justify-content: space-between; }
   .lc-gon .lc-ng { font-size: var(--fs-1); }
   .lc-gon .lc-so { font-size: var(--fs-2); }
   @media (max-width: 760px) { .cn-so.xr-cn-so { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; } .xr-cn-so .nhan { white-space: normal; overflow: visible; } .cn-so > div > .mo { white-space: nowrap; }
@@ -518,6 +518,12 @@
   .lc-ds { margin-top: 12px; font-size: var(--fs-2); line-height: 1.9; }
   .lc-ds .lc-ngay { font-weight: 500; margin-right: 8px; }
   .lc-xe { display: inline-block; margin: 0 12px 0 0; white-space: nowrap; }
+  /* Khung chờ (người dùng đề xuất 21/12/2026): hiện bố cục ngay, số liệu điền sau; vạch xám nhấp nháy nhẹ thay chỗ số */
+  .sk { display: inline-block; width: 2em; height: .9em; border-radius: 3px; background: var(--border); vertical-align: middle; animation: sk-nhay 1s ease-in-out infinite alternate; }
+  .so .sk, .so-dong .sk { width: 2.4em; height: 1.1em; } .sk.dai { width: 60%; height: .8em; display: block; margin: 8px 0; }
+  .lc-so .sk { width: 1.4em; height: .8em; }
+  @keyframes sk-nhay { to { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
   /* Điện thoại (chấm giao diện 21/12/2026): ô lịch 2 dòng (ngày trên, số xe dưới), cao ≥ 40px; KK thành gạch chân màu nhấn */
   @media (max-width: 760px) { .lc-o, .lc-gon .lc-o { min-height: 44px; padding: 3px 4px; flex-direction: column; align-items: stretch; justify-content: space-between; } .lc-so, .lc-gon .lc-so { font-size: var(--fs-2); font-weight: 500; }
     .lc-dau .btn, .lc-gon .lc-dau .btn { min-width: 40px; height: 40px; line-height: 38px; } .lc-cho, .lc-gon .lc-cho { width: 40px; }   /* nút chuyển tháng dễ bấm */
@@ -1545,21 +1551,67 @@ function veBcXrTong(kq, ds) {
   tt.forEach(x => xrLich(x.cn, lichSt(x.cn).thang || d0.ngay.slice(0, 7)));
 }
 
+/** Khung chờ Ra vào cổng (người dùng đề xuất 21/12/2026): dựng ngay bố cục trang (tiêu đề, xe công vụ, ô số, lịch) với vạch xám
+ *  thay số, gọi tải lịch luôn; số liệu bcXeRa về thì veBcXrTong / veBcXr vẽ đè. */
+function xrKhung(ds, ngay) {
+  const nd = $('bc-nd'); nd.classList.remove('dang-tai'); nd.style.minHeight = '';
+  veCnBc({ cn: BC.cn, cacCn: ds });
+  const sk = '<i class="sk"></i>', ngayX = /^\d{4}-\d{2}-\d{2}$/.test(ngay || '') ? ngay : new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), nVao = ngayNgan(ngayX);
+  const dau = ten => '<div class="xr-dau"><h2>Tình trạng xe – ' + ten + '</h2><span class="mo">Đang tải số liệu…</span></div>';
+  const cv = '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2><span class="sk dai"></span></div>';
+  if (BC.cn === 'ALL') {
+    const so = nhan => '<div><span class="nhan">' + nhan + '</span><div class="so-dong"><b>' + sk + '</b></div></div>';
+    const cacXr = ds.filter(c => c !== 'ALL');
+    nd.innerHTML = dau('Toàn hệ thống') + cv + '<div class="xr-cn-luoi">' + cacXr.map(c => '<div class="card xr-cn"><div class="dau-card"><h2 class="card-title">Hyundai ' + esc(TEN_CN[c] || c) + '</h2></div>'
+      + '<div class="cn-than"><div class="xr-cn-so cn-so">' + so('Trong xưởng') + so('Đang ra ngoài') + so('Vào ' + nVao) + so('Ra cổng ' + nVao) + '</div>'
+      + '<div class="cn-lich"><div id="xr-lich-' + esc(c) + '" class="lc-gon"></div></div></div></div>').join('') + '</div>';
+    cacXr.forEach(c => xrLich(c, lichSt(c).thang || ngayX.slice(0, 7)));
+  } else {
+    const o = nhan => '<div><div class="nhan">' + nhan + '</div><div class="so">' + sk + '</div></div>';
+    nd.innerHTML = dau('Hyundai ' + esc(TEN_CN[BC.cn] || BC.cn)) + cv
+      + '<div class="bc-so xr-so" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + o('Xe trong xưởng') + o('Xe vào ' + nVao) + o('Xe ra cổng ' + nVao) + o('Đang ra ngoài') + '</div>'
+      + '<div class="card"><span class="sk dai"></span><span class="sk dai"></span><span class="sk dai"></span></div>';
+  }
+  xrGonDt();
+}
+
 /** Lịch tồn xưởng cuối ngày: lưới tháng (T2–CN), mỗi ô số xe sửa chữa trong xưởng lúc 23:59 theo sổ cổng; màu nền đậm dần theo số xe;
  *  bấm ô xem danh sách xe ngày đó. Hiện ở mỗi khối chi nhánh trang Toàn hệ thống (người dùng chốt 19/12/2026) và cuối trang chi nhánh.
  *  Khung: #xr-lich-<cn>; dữ liệu bcTonThang (nhớ 60 giây theo chi nhánh|tháng); trạng thái (tháng, ngày chọn) theo chi nhánh. */
-const XR_LICH = { nho: new Map(), cn: {} };
+const XR_LICH = { nho: new Map(), dang: new Map(), cn: {} };
 const lichSt = cn => XR_LICH.cn[cn] = XR_LICH.cn[cn] || { thang: null, d: null, chon: null };
+// Trong lúc tải: đã có số tháng này thì giữ số cũ, chưa có thì vẽ khung lịch trống (khung chờ, 21/12/2026).
+// Cùng chi nhánh|tháng đang tải thì dùng chung lượt gọi (khung trang gọi trước, trang thật gọi lại không tốn thêm).
 async function xrLich(cn, thang) {
   const st = lichSt(cn); st.thang = thang;
-  const k = cn + '|' + thang, n = XR_LICH.nho.get(k);
+  const k = cn + '|' + thang, n = XR_LICH.nho.get(k), con = n && Date.now() - n.luc < 60000;
+  if (!con) { if (st.d && st.d.thang === thang) veLich(cn); else veLichKhung(cn, thang); }
   try {
-    const d = n && Date.now() - n.luc < 60000 ? n.d : await goi('bcTonThang', PHIEN.token, cn, thang);
-    XR_LICH.nho.set(k, { d: d, luc: Date.now() });
+    let d = con ? n.d : null;
+    if (!con) {
+      let p = XR_LICH.dang.get(k);
+      if (!p) { p = goi('bcTonThang', PHIEN.token, cn, thang); XR_LICH.dang.set(k, p); p.then(() => XR_LICH.dang.delete(k), () => XR_LICH.dang.delete(k)); }
+      d = await p; XR_LICH.nho.set(k, { d: d, luc: Date.now() });
+    }
     if (st.thang !== thang) return;
     st.d = d; if (!st.chon || st.chon.slice(0, 7) !== thang) st.chon = null;
     veLich(cn);
   } catch (e) { const el = $('xr-lich-' + cn); if (el) el.innerHTML = '<p class="t-do">' + esc(e.message) + '</p>'; }
+}
+/** Khung lịch khi chưa có số: đủ tiêu đề, lưới ngày; ngày đã qua có vạch xám chờ số, ngày sau hôm nay để trống. */
+function veLichKhung(cn, thang) {
+  const el = $('xr-lich-' + cn); if (!el) return;
+  const y = +thang.slice(0, 4), m = +thang.slice(5, 7), soNgay = new Date(y, m, 0).getDate(), lech = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const nay = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), gon = el.classList.contains('lc-gon');
+  let o = '';
+  for (let i = 0; i < lech; i++) o += '<div class="lc-o trong"></div>';
+  for (let i = 1; i <= soNgay; i++) {
+    const d = thang + '-' + ('0' + i).slice(-2);
+    o += d > nay ? '<div class="lc-o sau"><span class="lc-ng">' + i + '</span></div>' : '<div class="lc-o"><span class="lc-ng">' + i + '</span><span class="lc-so"><i class="sk"></i></span></div>';
+  }
+  el.innerHTML = '<div class="lc-dau"><button class="btn" disabled>‹</button><span class="lc-ten">' + (gon ? 'Tồn xưởng cuối ngày · ' : '') + 'Tháng ' + m + '/' + y + (gon ? ' ⓘ' : '') + '</span><span class="lc-cho"></span>'
+    + '<span class="mo lc-tb">Đang tải…</span></div>'
+    + '<div class="lc-luoi">' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(t => '<div class="lc-thu">' + t + '</div>').join('') + o + '</div>';
 }
 function veLich(cn) {
   const st = lichSt(cn), el = $('xr-lich-' + cn), L = st.d; if (!el || !L) return;
@@ -2564,6 +2616,9 @@ async function bcTai() {
       // Tải các chi nhánh song song; bấm vào chi nhánh dùng lại kết quả vừa tải (≤ 60 giây)
       const cacXr = META.xemXr || [], ds = cacXr.length > 1 ? ['ALL'].concat(cacXr) : cacXr, ngay = $('bc-ngay').value;
       if (!BC.cn || ds.indexOf(BC.cn) < 0) BC.cn = ds[0];
+      // mới vào mục hoặc đổi chi nhánh (bố cục khác): hiện khung trang ngay, số liệu điền sau; cùng trang (đổi ngày, làm mới) thì làm mờ trang cũ
+      if (!cungMuc || nd.dataset.xrCn !== BC.cn) xrKhung(ds, ngay);
+      nd.dataset.xrCn = BC.cn;
       const lay = c => { const k = c + '|' + ngay, n = BC_XR.get(k);
         if (n && Date.now() - n.luc < 60000) return Promise.resolve(n.d);
         return goi('bcXeRa', PHIEN.token, ngay, c).then(d => { BC_XR.set(k, { d: d, luc: Date.now() }); return d; }); };
@@ -2684,7 +2739,7 @@ $('bc-nd').onclick = e => {
   const lng = e.target.closest('[data-lich-ngay]');
   if (lng) { const [c, d] = lng.dataset.lichNgay.split('|'), st = lichSt(c); st.chon = st.chon === d ? null : d; veLich(c); return; }
   const lth = e.target.closest('[data-lich-thang]');
-  if (lth) { const [c, t] = lth.dataset.lichThang.split('|'); $('xr-lich-' + c).innerHTML = '<p class="mo">Đang tải…</p>'; xrLich(c, t); return; }
+  if (lth) { const [c, t] = lth.dataset.lichThang.split('|'); xrLich(c, t); return; }
   if (e.target.closest('.cn-lich')) return;   // bấm vùng lịch (ô trống, chữ) không mở chi tiết chi nhánh
   const xc = e.target.closest('[data-xr-cn]');
   if (xc) { BC.cn = xc.dataset.xrCn; bcTai(); window.scrollTo(0, 0); return; }
