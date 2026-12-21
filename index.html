@@ -440,7 +440,9 @@
   .bc-so.xr-so4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   @media (max-width: 760px) { .bc-so.xr-so, .bc-so.xr-so4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .bc-so .phu { font-size: var(--fs-1); color: var(--muted); margin-top: 2px; }
-  .bc-so.xr-so .nhan:first-child { flex: none; }   /* số ngay dưới nhãn, các ô thẳng hàng dù có/không dòng phụ (chấm giao diện 21/12/2026) */
+  .bc-so.xr-so .nhan:first-child { flex: none; }
+  .bang-gon .bang { width: auto; min-width: 50%; }   /* bảng ít cột (chờ DMS): không giãn hết chiều rộng */
+  .bang-gon .bang th, .bang-gon .bang td { padding-right: 32px; }   /* số ngay dưới nhãn, các ô thẳng hàng dù có/không dòng phụ (chấm giao diện 21/12/2026) */
   .xr-bd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
   .xr-bd .card { margin-bottom: 0; }
   @media (max-width: 900px) { .xr-bd { grid-template-columns: minmax(0, 1fr); } }
@@ -497,7 +499,8 @@
   .lc-gon .lc-o { min-height: 24px; padding: 1px 5px; flex-direction: row; align-items: baseline; justify-content: space-between; }
   .lc-gon .lc-ng { font-size: var(--fs-1); }
   .lc-gon .lc-so { font-size: var(--fs-2); }
-  @media (max-width: 760px) { .cn-so.xr-cn-so { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; } .xr-cn-so .nhan, .cn-so > div > .mo { white-space: normal; overflow: visible; } .cn-so > div > .mo { grid-column: 1 / -1; } .cn-so b { font-size: var(--fs-4); } .lc-gon .lc-dau { flex-wrap: wrap; } .lc-gon .lc-tb { flex-basis: 100%; margin-left: 0; } .lc-gon .lc-ten { white-space: nowrap; } }
+  @media (max-width: 760px) { .cn-so.xr-cn-so { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; } .xr-cn-so .nhan { white-space: normal; overflow: visible; } .cn-so > div > .mo { white-space: nowrap; }
+    .bc-so.xr-so > div:last-child:nth-child(odd) { grid-column: 1 / -1; } .cn-so b { font-size: var(--fs-4); } .lc-gon .lc-dau { flex-wrap: wrap; } .lc-gon .lc-tb { flex-basis: 100%; margin-left: 0; } .lc-gon .lc-ten { white-space: nowrap; } }
   .lc-dau { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 4px 0 12px; }
   .lc-dau .btn { padding: 4px 12px; } .lc-cho { width: 38px; }
   .lc-ten { font-size: var(--fs-4); font-weight: 500; min-width: 120px; text-align: center; }
@@ -1607,6 +1610,9 @@ function veBcXr(d) {
   // Cả bảng chưa đối chiếu được (chờ DMS): gom thành một câu, bỏ cột Đối chiếu, Lệnh (người dùng đồng ý 21/12/2026)
   const sauNgay = (s0, n) => { const x = new Date(s0 + 'T12:00:00+07:00'); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
   const gomCong = cong.some(r => r.dc.kq === 'cho') && cong.every(r => r.dc.kq === 'cho' || r.dc.kq === 'moi');
+  // Cột Ghi (xe mới, chưa ghi vào, ghi bù): ẩn khi mọi dòng trống (chấm giao diện 21/12/2026)
+  const ghiRa = r => [r.dc.kq === 'moi' && gomCong ? 'xe mới' : '', r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '', /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : ''].filter(Boolean).join(', ');
+  const coGhiRa = cong.some(r => ghiRa(r));
   const LENH = { co: 'Có', cho: tag('Chờ DMS'), khong: do_('Không có lệnh'), moi: '<span class="dash">–</span>' };
   const vaoKL = t.vao.filter(r => r.vk.lenh === 'khong').length, vaoKLt = t.vao.filter(r => r.nhom !== 'Xe mới' && r.vk.leTan === false).length;
   const gomVao = t.vao.some(r => r.vk.lenh === 'cho') && t.vao.every(r => r.vk.lenh === 'cho' || r.vk.lenh === 'moi');
@@ -1725,26 +1731,26 @@ function veBcXr(d) {
       ctyNgoai.map(r => dongNg([ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.m), esc(r.lyDo), esc(r.nguoi), gioCty(r)], r)), [])) : '')
     + (d.dangTam.length ? the('Xe đang ra tạm chưa về', bang(['Ngày', 'Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Đã đi'],
       d.dangTam.map(r => [ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.qua ? do_(phutXr(r.phut)) : phutXr(r.phut)]), [])) : '')
-    + the('Xe ra cổng ngày ' + ngayVN(d.ngay), bang(cotNg(['Giờ', 'Biển số', 'Model'].concat(gomCong ? [] : ['Đối chiếu', 'Lệnh'], ['Ghi'])),
-      cong.map(r => dongNg([esc(r.gio), esc(r.b), xrTrong(r.m)].concat(gomCong ? [] : [dc(r), lenh(r)], [[r.dc.kq === 'moi' && gomCong ? 'xe mới' : '', r.nguon === 'Nhập tay' ? 'chưa ghi vào' : '', bu(r)].filter(Boolean).join(', ') || '<span class="dash">–</span>']), r)), [], 20, 'Không có xe ra cổng.'),
+    + the('Xe ra cổng ngày ' + ngayNgan(d.ngay), (gomCong ? '<div class="bang-gon">' : '') + bang(cotNg(['Giờ', 'Biển số', 'Model'].concat(gomCong ? [] : ['Đối chiếu', 'Lệnh'], coGhiRa ? ['Ghi'] : [])),
+      cong.map(r => dongNg([esc(r.gio), esc(r.b), xrTrong(r.m)].concat(gomCong ? [] : [dc(r), lenh(r)], coGhiRa ? [ghiRa(r) || '<span class="dash">–</span>'] : []), r)), [], 20, 'Không có xe ra cổng.') + (gomCong ? '</div>' : ''),
       (gomCong ? '<span class="t-cam">Chưa đối chiếu thanh toán: chờ dữ liệu DMS</span> (có sau lần cập nhật 20h ngày ' + ngayNgan(sauNgay(d.ngay, 1)) + '). ' : '') + 'Ghi bù: bảo vệ mất mạng, ghi giấy rồi nhập lại; giờ là giờ trên giấy.')
-    + the('Xe vào ngày ' + ngayVN(d.ngay), bang(cotNg(['Giờ', 'Biển số', 'Loại'].concat(gomVao ? [] : ['Lệnh DMS'], ['Lễ tân'])),
-      vao.map(r => dongNg([esc(r.gio) + (bu(r) ? ' <span class="mo">' + bu(r) + '</span>' : ''), esc(r.b), esc(r.nhom)].concat(gomVao ? [] : [LENH[r.vk.lenh]], [ r.nhom === 'Xe mới' || r.vk.leTan === null ? '<span class="dash">–</span>' : r.vk.leTan ? 'Có' : '<span class="mo">chưa tiếp nhận</span>']), r)), [], 20, 'Không có xe vào.'),
+    + the('Xe vào ngày ' + ngayNgan(d.ngay), (gomVao ? '<div class="bang-gon">' : '') + bang(cotNg(['Giờ', 'Biển số', 'Loại'].concat(gomVao ? [] : ['Lệnh DMS'], ['Lễ tân'])),
+      vao.map(r => dongNg([esc(r.gio) + (bu(r) ? ' <span class="mo">' + bu(r) + '</span>' : ''), esc(r.b), esc(r.nhom)].concat(gomVao ? [] : [LENH[r.vk.lenh]], [ r.nhom === 'Xe mới' || r.vk.leTan === null ? '<span class="dash">–</span>' : r.vk.leTan ? 'Có' : '<span class="mo">chưa tiếp nhận</span>']), r)), [], 20, 'Không có xe vào.') + (gomVao ? '</div>' : ''),
       (gomVao ? '<span class="t-cam">Chưa đối chiếu lệnh: chờ dữ liệu DMS</span> (cần dữ liệu tới 2 ngày sau khi xe vào). ' : '') + 'Lệnh DMS: có lệnh mở từ 1 ngày trước tới 2 ngày sau khi xe vào. Xe vào không có lệnh cần hỏi lý do (sửa ngoài sổ, xe gửi…). Lễ tân: có nhập trên màn hình Lễ tân trong ngày hoặc ngày hôm sau' + (vaoKLt ? ' (' + vaoKLt + ' xe chưa tiếp nhận)' : '') + '.')
-    + the('Ra tạm ngày ' + ngayVN(d.ngay), bang(cotNg(['Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Vào lại', 'Thời gian']),
+    + the('Ra tạm ngày ' + ngayNgan(d.ngay), bang(cotNg(['Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Vào lại', 'Thời gian']),
       t.tam.map(r => dongNg([esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), r.vaoLai ? esc(r.vaoLai.slice(11)) + (r.vaoLai.slice(0, 10) !== r.ngay ? ' ' + ngayNgan(r.vaoLai) : '') : do_('chưa về'),
         r.qua ? do_(phutXr(r.phut)) : phutXr(r.phut)], r)), [], 0, 'Không có xe ra tạm.'))
-    + (d.coCty ? the('Xe công ty ra ngoài ngày ' + ngayVN(d.ngay), bang(cotNg(['Ra', 'Biển số', 'Model', 'Lý do', 'Người lái', 'Về', 'Thời gian']),
+    + (d.coCty ? the('Xe công ty ra ngoài ngày ' + ngayNgan(d.ngay), bang(cotNg(['Ra', 'Biển số', 'Model', 'Lý do', 'Người lái', 'Về', 'Thời gian']),
       t.cty.map(r => dongNg([esc(r.gio), esc(r.b), esc(r.m), esc(r.lyDo), esc(r.nguoi), r.vaoLai ? esc(r.vaoLai.slice(11)) + (r.vaoLai.slice(0, 10) !== r.ngay ? ' ' + ngayNgan(r.vaoLai) : '') : do_('chưa về'),
         gioCty(r)], r)), [], 0, 'Không có lượt ra.'), 'Xe lái thử, xe công vụ của chi nhánh: không tính vào xe trong xưởng, không đối chiếu DMS. Đỏ: lái thử khách quá ' + ((d.ctyGio || {})['Lái thử khách'] || 4) + ' giờ chưa về.') : '')
-    + (t.chot.length || t.khongThay.length ? the('Kiểm kê ngày ' + ngayVN(d.ngay) + ': xe trong danh sách nhưng không thấy', bang(['Biển số', 'Model', 'Ghi vào lúc', 'Thanh toán gần nhất', 'Lệnh DMS còn mở'],
+    + (t.chot.length || t.khongThay.length ? the('Kiểm kê ngày ' + ngayNgan(d.ngay) + ': xe trong danh sách nhưng không thấy', bang(['Biển số', 'Model', 'Ghi vào lúc', 'Thanh toán gần nhất', 'Lệnh DMS còn mở'],
       t.khongThay.map(r => [esc(r.b), esc(r.m), r.ghiChu ? ngayNgan(r.ghiChu) + ' ' + esc(r.ghiChu.slice(11)) : '',
         r.tt && r.tt.tt ? ngayNgan(r.tt.tt) + (r.tt.ro ? ' <span class="mo">' + esc(r.tt.ro) + '</span>' : '') : do_('chưa thấy'), r.tt && r.tt.mo ? do_(esc(r.tt.mo)) : '<span class="dash">–</span>']), [], 0, 'Không có: mọi xe trong danh sách đều có mặt.'),
       'Xe đã ra mà bảo vệ không ghi ra. Thanh toán: lệnh thanh toán gần nhất từ ngày vào (DMS); "chưa thấy" hoặc còn lệnh mở là cần hỏi CVDV, thu ngân.') : '')
-    + (t.them.length ? the('Kiểm kê ngày ' + ngayVN(d.ngay) + ': xe có mặt nhưng bảo vệ chưa ghi vào', bang(['Biển số', 'Model', 'Vào xưởng (DMS)'],
+    + (t.them.length ? the('Kiểm kê ngày ' + ngayNgan(d.ngay) + ': xe có mặt nhưng bảo vệ chưa ghi vào', bang(['Biển số', 'Model', 'Vào xưởng (DMS)'],
       t.them.map(r => [esc(r.b), esc(r.m), r.dms ? ngayNgan(r.dms) : '<span class="dash">–</span>']), [], 0),
       'Xe bảo vệ bỏ ghi vào (hoặc đã nằm xưởng trước khi dùng sổ cổng). Vào xưởng theo lệnh DMS còn mở sớm nhất; "–" là xe không có lệnh mở (xe gửi, xe công ty…).') : '')
-    + (kv && kv.length ? the('DMS mở lệnh ngày ' + ngayVN(d.ngay) + ', bảo vệ không ghi xe vào', bang(['Biển số', 'Lệnh', 'Phân loại'],
+    + (kv && kv.length ? the('DMS mở lệnh ngày ' + ngayNgan(d.ngay) + ', bảo vệ không ghi xe vào', bang(['Biển số', 'Lệnh', 'Phân loại'],
       kv.map(x => [esc(x.b), esc(x.ro), xrTrong(x.pl)]), [], 15), 'Không có dòng nào của xe ở cổng từ 3 ngày trước tới 1 ngày sau, và xe không ở trong xưởng theo sổ cổng. Có thể bảo vệ bỏ ghi, hoặc xe công ty, nhân viên (không ghi).') : '')
     + (!xt ? (moKT.length ? the('Lệnh DMS còn mở, xe không có trong xưởng theo sổ cổng', bang(['Biển số', 'Model', 'Vào xưởng (DMS)', 'Trạng thái DMS', 'Lệnh', 'Cổng: lần ghi cuối'],
       moKT.map(x => [esc(x.b), xrTrong(x.m), ngayNgan(x.vao), esc(x.tt), esc(x.ro) + (x.pl ? ' <span class="mo">' + esc(x.pl) + '</span>' : ''), x.cong ? esc(x.cong.replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2')) : do_('chưa có dòng nào')]), [], 15),
@@ -1752,16 +1758,19 @@ function veBcXr(d) {
       raMo.map(x => [esc(x.b), xrTrong(x.m), ngayNgan(x.vao), esc(x.tt), esc(x.ro) + (x.pl ? ' <span class="mo">' + esc(x.pl) + '</span>' : ''), esc(x.cong.replace(/^Ra cổng /, '').replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2'))]), [], 15), 'Bảo vệ đã ghi xe ra trước ngày dữ liệu DMS mà lệnh chưa giao xe, chưa thanh toán theo DMS lúc ' + dmsLuc + ': lệnh quên đóng hoặc xe ra chưa thanh toán, hỏi CVDV, thu ngân.') : '')
       + (moKhongCong.length ? the('Lệnh DMS còn mở, sổ cổng không có xe', bang(['Biển số', 'Model', 'Vào xưởng (DMS)', 'Trạng thái DMS', 'Lệnh', 'Cổng: lần ghi cuối'],
       moKhongCong.map(x => [esc(x.b), xrTrong(x.m), ngayNgan(x.vao), esc(x.tt), esc(x.ro) + (x.pl ? ' <span class="mo">' + esc(x.pl) + '</span>' : ''), x.cong ? esc(x.cong.replace(/(\d{4})-(\d{2})-(\d{2})/, '$3/$2')) : '<span class="mo">chưa có dòng nào</span>']), [], 15), 'Lệnh vào xưởng từ ngày bắt đầu ghi cổng, chưa giao xe theo DMS lúc ' + dmsLuc + ', xe không có trong xưởng theo sổ cổng và không có lần ra cổng: lệnh quên đóng, hoặc bảo vệ bỏ ghi, kiểm kê sót xe. Cần hỏi.') : ''))
-    + (lkc && lkc.length ? the('Lễ tân có nhập ngày ' + ngayVN(d.ngay) + ', sổ cổng không ghi', bang(['Biển số', 'Lễ tân nhập lúc'],
+    + (lkc && lkc.length ? the('Lễ tân có nhập ngày ' + ngayNgan(d.ngay) + ', sổ cổng không ghi', bang(['Biển số', 'Lễ tân nhập lúc'],
       lkc.map(x => [esc(x.b), esc(x.gio)]), [], 15), 'Không có dòng nào của xe ở cổng từ 1 ngày trước tới 1 ngày sau, và xe không ở trong xưởng theo sổ cổng. Có thể bảo vệ bỏ ghi, lễ tân gõ sai biển, hoặc xe công ty, nhân viên.') : '')
-    + (t.huy.length ? the('Bảo vệ hủy (bấm nhầm) ngày ' + ngayVN(d.ngay), bang(['Giờ ghi', 'Biển số', 'Dòng bị hủy', 'Ghi chú'],
+    + (t.huy.length ? the('Bảo vệ hủy (bấm nhầm) ngày ' + ngayNgan(d.ngay), bang(['Giờ ghi', 'Biển số', 'Dòng bị hủy', 'Ghi chú'],
       t.huy.map(r => [esc(r.gio), esc(r.b), esc(r.loai.replace('Đã hủy: ', '')), esc(r.ghiChu)]), [])) : '')
     + (d.lau.length && !xt ? the('Xe nằm xưởng quá ' + d.lauNgay + ' ngày', bang(['Biển số', 'Model', 'Loại', 'Vào', 'Số ngày'],
       d.lau.map(x => [esc(x.b), esc(x.m), esc(x.nhom), ngayVN(x.vao.slice(0, 10)), do_(x.ngay)]), [4])) : '')
     + the('Đã thanh toán, bảo vệ chưa ghi ra cổng', thieu === null ? '<p class="mo">' + (d.batDau && d.ngay < d.batDau ? 'Trước ngày bắt đầu ghi cổng xe (' + ngayVN(d.batDau) + ').' : 'Chưa có dữ liệu DMS đầy đủ của ngày này.') + '</p>'
       : bang(['Biển số', 'Vào', 'Thanh toán', 'Lệnh', 'Trạng thái DMS'], thieu.map(x => [esc(x.b), ngayNgan(x.vao), ngayNgan(x.tt), esc(x.lenh.join(', ')), esc((x.ttDms || []).join(', '))]), [], 15, 'Không có.'),
       'Lệnh thanh toán trong ngày (mọi trạng thái DMS), không có lần ra cổng từ ngày vào tới 3 ngày sau thanh toán. Xe "Đã giao xe" mà không ghi ra là đáng ngờ nhất; trạng thái khác có thể khách chưa lấy xe.')
-    + the('30 ngày gần nhất', bang(['Ngày', 'Vào', 'Vào không lệnh', 'Chưa qua lễ tân', 'DMS không ghi vào', 'Ra cổng', 'Đủ ĐK', 'Chưa TT', 'Còn lệnh mở', 'TT sau', 'Chờ DMS', 'Ra tạm', 'Tạm quá giờ'].concat(d.coCty ? ['Xe công ty ra'] : [], ['Chưa ghi ra', 'Không thấy KK', 'Hủy', 'Lễ tân', 'LT không cổng', 'Khớp LT ↔ cổng']),
+    // Tên cột ngắn (đầu bảng tối đa 2 dòng), rê chuột xem tên đầy đủ (chấm giao diện 21/12/2026)
+    + the('30 ngày gần nhất', bang([['Ngày'], ['Vào'], ['Không lệnh', 'Xe vào không có lệnh DMS'], ['Chưa LT', 'Xe vào chưa qua lễ tân'], ['DMS, cổng không', 'DMS mở lệnh, bảo vệ không ghi vào'], ['Ra cổng'], ['Đủ ĐK', 'Đủ điều kiện'], ['Chưa TT', 'Chưa thấy thanh toán'], ['Lệnh mở', 'Còn lệnh chưa thanh toán'], ['TT sau', 'Thanh toán sau khi ra'], ['Chờ DMS'], ['Ra tạm'], ['Tạm quá', 'Ra tạm quá giờ']]
+      .concat(d.coCty ? [['Cty ra', 'Xe công ty ra']] : [], [['Chưa ghi ra', 'Đã thanh toán, bảo vệ chưa ghi ra'], ['Không thấy', 'Không thấy khi kiểm kê'], ['Hủy', 'Bảo vệ hủy'], ['Lễ tân'], ['LT không cổng', 'Lễ tân có nhập, sổ cổng không ghi'], ['Khớp LT', 'Lễ tân ↔ cổng khớp (ước tính)']])
+      .map(a => a[1] ? '<span title="' + a[1] + '">' + a[0] + '</span>' : a[0]),
       d.xuHuong.slice().reverse().map(x => [ngayVN(x.ngay).slice(0, 5), x.vao, x.vaoKhongLenh ? do_(x.vaoKhongLenh) : 0, x.vaoKhongLt, x.khongVao == null ? '–' : x.khongVao ? do_(x.khongVao) : 0,
         x.ra, x.du, x.chua ? do_(x.chua) : 0, x.mo ? do_(x.mo) : 0, x.sau, x.cho, x.tam, x.tamQua ? do_(x.tamQua) : 0].concat(d.coCty ? [x.ctyQua ? do_(x.cty) : x.cty || 0] : [], [x.thieu === null ? '–' : x.thieu ? do_(x.thieu) : 0,
         x.khongThay ? do_(x.khongThay) : 0, x.huy || 0, x.lt == null ? '–' : x.lt, x.ltKhongCong == null ? '–' : x.ltKhongCong ? do_(x.ltKhongCong) : 0,
