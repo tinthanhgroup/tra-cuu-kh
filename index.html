@@ -1407,6 +1407,7 @@ async function xrExcelThang(cn, thang, nut) {
   const cu = nut.textContent; nut.disabled = true; nut.textContent = 'Đang tạo…';
   try {
     const [d, ton] = await Promise.all([goi('bcXeRa', PHIEN.token, '', cn, thang), goi('bcTonThang', PHIEN.token, cn, thang), xrNapXlsx()]);
+    if (!d.thangCt) throw new Error('Máy chủ chưa cập nhật tính năng tải tháng (chờ dán Code.gs mới).');
     const wb = XLSX.utils.book_new();
     xrSheetChiTiet(wb, d.thangCt, d.coNguoi, true);
     const th = d.xuHuong, tong = i => th.reduce((s, x) => s + (+xrThHang(x)[i] || 0), 0);
