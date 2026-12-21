@@ -1515,7 +1515,7 @@ function xrCtyThe(ds, cot) {
       + xep(cv, 0, 'Công vụ') + xep(lt, cv.length, 'Lái thử')
       + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div>';
   };
-  return '<div class="card cv co-gon"><h2 class="card-title">Xe công vụ, lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(veCot).join('') + '</div>'
+  return '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(veCot).join('') + '</div>'
     + '</div>';
 }
 
@@ -1537,10 +1537,10 @@ function veBcXrTong(kq, ds) {
     + '<div class="cn-lich" title="' + esc(lichGhi.replace(/<[^>]+>/g, '')) + '"><div id="xr-lich-' + esc(x.cn) + '" class="lc-gon"><p class="mo">Đang tải…</p></div></div></div></div>').join('');
   const cty = [].concat(...kq.map(d => (d.ctyDs || []).map(x => Object.assign({ cn: d.cn }, x))));
   const mocDms = d0.mocDms || '', dmsLuc = mocDms ? mocDms.slice(11, 16) + ' ' + ngayNgan(mocDms) : '';
-  // Khối xe công vụ dưới các khối chi nhánh, thu gọn trên điện thoại (chấm giao diện 21/12/2026, người dùng đồng ý): số chính lên đầu
+  // Khối xe công vụ đầu trang, không thu gọn (người dùng chốt lại 21/12/2026: GĐBH xem nhanh để duyệt cho nhân viên dùng xe)
   $('bc-nd').innerHTML = '<div class="xr-dau"><h2>Tình trạng xe – Toàn hệ thống</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
-    + '<div class="xr-cn-luoi">' + theCn + '</div>'
-    + (kq.some(d => d.coCty) ? xrCtyThe(cty, ['NT', 'PY']) : '');
+    + (kq.some(d => d.coCty) ? xrCtyThe(cty, ['NT', 'PY']) : '')
+    + '<div class="xr-cn-luoi">' + theCn + '</div>';
   xrGonDt();
   tt.forEach(x => xrLich(x.cn, lichSt(x.cn).thang || d0.ngay.slice(0, 7)));
 }
@@ -1702,6 +1702,8 @@ function veBcXr(d) {
       o2('Trong xưởng, không có lệnh mở', khongLenh.length, khongLenh.length ? 'hỏi CVDV' : '', 'chưa mở lệnh hoặc đã thanh toán chưa lấy xe', khongLenh.length ? 'data-xt-khau="khong"' : ''),
       o2('DMS mở lệnh, bảo vệ không ghi vào', xd && xd.khongVao != null ? xd.khongVao : '–', xd && xd.khongVao ? 'kiểm tra' : '', 'ngày ' + ngayNgan(ngayDu), du)];
     return '<div class="xr-dau"><h2>Tình trạng xe – Hyundai ' + esc(TEN_CN[d.cn] || d.cn) + '</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
+      // Xe công vụ đầu trang (người dùng chốt lại 21/12/2026: GĐBH duyệt dùng xe)
+      + ((d.ctyDs || []).some(x => x.nha || x.ra) ? xrCtyThe(d.ctyDs.filter(x => x.nha || x.ra).map(x => Object.assign({ cn: d.cn }, x)), [d.cn]) : '')
       + '<div class="bc-so xr-so" style="grid-template-columns:repeat(' + oTren.length + ',minmax(0,1fr))">' + oTren.join('') + '</div>'
       + '<div class="xr-bd"><div class="card"><h2 class="card-title">Xe trong xưởng theo khâu</h2><div class="mo xr-phu">Theo DMS lúc ' + dmsLuc + '; xe vào sau đó: chờ DMS. Bấm để lọc danh sách.</div>'
       + '<div class="kh-thanh">' + nhomK.map(a => '<i style="width:' + (dem2[a[0]] / xt.length * 100).toFixed(1) + '%;background:' + a[2] + '"></i>').join('') + '</div>'
@@ -1709,8 +1711,6 @@ function veBcXr(d) {
       + '<div class="card"><h2 class="card-title">Xe vào, ra cổng ' + xh.length + ' ngày</h2><div class="xr-cg"><span><i class="sc"></i>Vào</span><span><i class="ra"></i>Ra cổng</span></div>'
       + (xh.length ? '<div class="xr-cot">' + xh.map(x => '<div class="c" title="' + ngayVN(x.ngay) + ': vào ' + x.vao + ', ra ' + x.ra + '"><div class="t"><i class="sc" style="height:' + cao(x.vao) + '"></i><i class="ra" style="height:' + cao(x.ra) + '"></i></div><span>' + ngayNgan(x.ngay) + '</span><span class="mo">' + x.vao + ' / ' + x.ra + '</span></div>').join('') + '</div>' : '<p class="mo">Chưa có dữ liệu.</p>')
       + '</div></div>'
-      // Xe công vụ dưới ô số, biểu đồ (chấm giao diện 21/12/2026, người dùng đồng ý)
-      + ((d.ctyDs || []).some(x => x.nha || x.ra) ? xrCtyThe(d.ctyDs.filter(x => x.nha || x.ra).map(x => Object.assign({ cn: d.cn }, x)), [d.cn]) : '')
       // Bỏ hàng ô "Cần kiểm tra" và ô "Nằm xưởng quá 7 ngày" (người dùng chốt 19/12/2026); các bảng chi tiết bên dưới giữ nguyên
       ;
   })();
