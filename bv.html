@@ -291,13 +291,15 @@ function moTam(x) {
     if (c === null) return;
     x = c || { b: $('bien').value.trim().toUpperCase() };
   }
-  S.form = { b: x.b, lyDo: '', nguoi: '' }; veForm(); $('nguoi').focus();
+  // Xe mới (6 số cuối hoặc số khung): lý do riêng – lấy biển số, trưng bày, lái thử (người dùng chốt 22/12/2026)
+  const bg = String(x.b).replace(/[^0-9A-Z]/gi, '').toUpperCase(), moi = x.nhom === 'Xe mới' || /^\d{6}$/.test(bg) || (bg.length >= 10 && bg.length <= 22 && /\d{6}$/.test(bg));
+  S.form = { b: x.b, lyDo: '', nguoi: '', moi: moi }; veForm(); $('nguoi').focus();
 }
 function veForm() {
   const f = S.form;
   if (!f) { $('form').innerHTML = ''; return; }
   $('form').innerHTML = '<div class="form"><div>' + (f.cty ? 'Xe công ty <b>' + esc(f.b) + '</b> ra ngoài' : 'Ra tạm <b>' + esc(f.b) + '</b>') + (f.cty ? '. Lý do (mặc định ' + esc(f.lyDo) + '):' : '. Chọn lý do:') + '</div><div class="chip" style="margin:0">'
-    + (f.cty ? S.d.lyDoCty || [] : S.d.lyDo).map(l => '<button data-ly="' + esc(l) + '" class="' + (l === f.lyDo ? 'on' : '') + '">' + esc(l) + '</button>').join('') + '</div>'
+    + (f.cty ? S.d.lyDoCty || [] : f.moi && S.d.lyDoMoi ? S.d.lyDoMoi : S.d.lyDo).map(l => '<button data-ly="' + esc(l) + '" class="' + (l === f.lyDo ? 'on' : '') + '">' + esc(l) + '</button>').join('') + '</div>'
     + '<input id="nguoi" placeholder="' + (f.cty ? 'Người lái (tên, bộ phận)' : 'Người đưa xe ra (tên, bộ phận)') + '" value="' + esc(f.nguoi) + '">'
     + '<div class="nut3" style="grid-template-columns:1fr 1fr;margin:0"><button class="btn chinh" id="tam-ok">' + (f.cty ? 'Ghi ra ngoài' : 'Ghi ra tạm') + '</button><button class="btn" id="tam-thoi">Thôi</button></div></div>';
   $('nguoi').oninput = e => { f.nguoi = e.target.value; };
