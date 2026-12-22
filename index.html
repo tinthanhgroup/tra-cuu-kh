@@ -1517,7 +1517,8 @@ function xrCtyThe(ds, cot) {
   // Chi nhánh quản lý xe (máy chủ gửi chu; bản cũ: theo mã tỉnh). Đà Lạt chưa chạy, bỏ khỏi dashboard (người dùng chốt 19/12/2026):
   // xe của chi nhánh không có cột chỉ hiện khi đang ra ngoài từ cổng một chi nhánh có cột, nằm ở cột chi nhánh cổng đó
   const chuCn = x => x.chu || (x.nha ? x.cn : TINH_CN_XE[String(x.b).slice(0, 2)] || x.cn);
-  const tt = x => x.ra ? 1 : x.nha ? 0 : 2, TT = [['Sẵn sàng', 'xanh'], ['Bên ngoài', 'cam'], ['Chưa có dữ liệu', '']];
+  // Chưa xác nhận (người dùng chốt 22/12/2026): xe của cổng này chưa có lượt ghi nào, bảo vệ chưa bấm Có ở bãi
+  const tt = x => x.ra ? 1 : x.nha ? (x.xn === false ? 3 : 0) : 2, TT = [['Sẵn sàng', 'xanh'], ['Bên ngoài', 'cam'], ['Chưa có dữ liệu', ''], ['Chưa xác nhận', '']];
   const laLt = x => /lái thử/i.test(x.m);
   const ten = x => esc(x.m.replace(/\bI10\b/g, 'i10').replace(/ \(ĐL\)$/, '').replace(/^Xe lái thử /i, '').replace(/ lái thử$/i, '').replace(/^Xe công vụ /i, '').replace(/ công vụ$/i, ''));
   const dong = (x, i) => { const r = x.ra, t = TT[tt(x)];
@@ -1531,22 +1532,24 @@ function xrCtyThe(ds, cot) {
   // Số thứ tự chạy liên tục trong cột (người dùng chốt 19/12/2026: biết số lượng xe từng đại lý)
   // Xe Sẵn sàng / Bên ngoài: mỗi xe một dòng có STT; xe Chưa có dữ liệu gom 1 dòng chữ (người dùng chốt 19/12/2026: cả trang vừa 1 màn hình laptop)
   // Nhóm có xe dạng dòng: tiêu đề nhóm riêng; nhóm chỉ có xe chưa có dữ liệu: tên nhóm đứng đầu dòng gom
-  const xep = (xs, dau, ten0) => { if (!xs.length) return ''; const o = xs.slice().sort((a, b) => tt(a) - tt(b) || (a.b < b.b ? -1 : 1)), co = o.filter(x => tt(x) < 2), chua = o.filter(x => tt(x) === 2);
+  const xep = (xs, dau, ten0) => { if (!xs.length) return ''; const o = xs.slice().sort((a, b) => tt(a) - tt(b) || (a.b < b.b ? -1 : 1)), co = o.filter(x => tt(x) < 2), chua = o.filter(x => tt(x) === 2), cxn = o.filter(x => tt(x) === 3);
     const nh = ten0 ? ten0 + ' · ' + xs.length : '';   // ten0 rỗng: nhóm đã có ô số riêng, không cần tiêu đề nhóm
     return (co.length && nh ? '<div class="cv-cn">' + nh + '</div>' : '') + co.map((x, i) => dong(x, dau + i + 1)).join('')
       + (chua.length ? '<div class="cv-gom" title="Bảo vệ chi nhánh quản lý xe chưa ghi xe công vụ; chỉ biết khi xe ra vào cổng chi nhánh khác">' + (co.length || !nh ? '' : '<span class="cv-nh">' + nh + '</span>') + tag('Chưa có dữ liệu')
-      + '<span>' + chua.map(x => ten(x) + ' <span class="cv-bien">' + esc(x.b) + '</span>').join(', ') + '</span></div>' : ''); };
+      + '<span>' + chua.map(x => ten(x) + ' <span class="cv-bien">' + esc(x.b) + '</span>').join(', ') + '</span></div>' : '')
+      + (cxn.length ? '<div class="cv-gom" title="Bảo vệ chưa xác nhận xe có ở bãi: bấm Có ở bãi hoặc Ra trên trang bảo vệ">' + tag('Chưa xác nhận')
+      + '<span>' + cxn.map(x => ten(x) + ' <span class="cv-bien">' + esc(x.b) + '</span>').join(', ') + '</span></div>' : ''); };
   // Mỗi chi nhánh một cột; trong cột tách Công vụ, Lái thử: mỗi loại một ô số đóng khung bên trái (loại, tổng xe, số theo trạng thái),
   // danh sách xe bên phải (người dùng đề xuất 22/12/2026)
   const oSo = (ten0, xs) => { const dem = i => xs.filter(x => tt(x) === i).length;
     const d = (nhan, n, lop) => '<div class="cv-o-dong' + (n ? '' : ' khong') + '"><span>' + nhan + '</span><b class="' + (n ? lop : '') + '">' + n + '</b></div>';
     return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong"><b>' + xs.length + '</b> xe</div>'
-      + d('Sẵn sàng', dem(0), 't-xanh') + d('Bên ngoài', dem(1), 't-cam') + d('Chưa có dữ liệu', dem(2), '') + '</div>'; };
+      + d('Sẵn sàng', dem(0), 't-xanh') + d('Bên ngoài', dem(1), 't-cam') + (dem(3) ? d('Chưa xác nhận', dem(3), '') : '') + (dem(2) ? d('Chưa có dữ liệu', dem(2), '') : '') + '</div>'; };   // 2 dòng sau chỉ hiện khi có xe
   const veCot = c => {
     const xs = nhom[c] || [], cv = xs.filter(x => !laLt(x)), lt = xs.filter(laLt);
     const loai = (ten0, ys, dau) => ys.length ? '<div class="cv-hang">' + oSo(ten0, ys) + '<div class="cv-ds">' + xep(ys, dau, '') + '</div></div>' : '';
     return '<div class="cv-cot"><div class="cv-dau"><span class="cv-ten-cn">Hyundai ' + esc(TEN_CN[c] || c) + '</span>' + (xs.length ? '<span class="cv-dem">' + xs.length + ' xe</span>' : '') + '</div>'
-      + loai('Công vụ', cv, 0) + loai('Lái thử', lt, cv.length)
+      + loai('Công vụ', cv, 0) + loai('Lái thử', lt, cv.filter(x => tt(x) < 2).length)   // STT liên tục theo dòng có số (xe gom 1 dòng không đánh số)
       + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div>';
   };
   return '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(veCot).join('') + '</div>'
