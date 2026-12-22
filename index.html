@@ -551,7 +551,7 @@
   .cv-ten-cn { font-weight: 500; font-size: var(--fs-3); }
   .cv-o { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--head); }
   .cv-o .cv-loai { font-size: var(--fs-2); }
-  .cv-tong { color: var(--muted); font-size: var(--fs-2); margin: 2px 0 6px; } .cv-tong b { font-size: var(--fs-5); font-weight: 500; color: var(--text); margin-right: 2px; }
+  .cv-tong { color: var(--muted); font-size: var(--fs-2); margin: 2px 0 0; } .cv-tong b { font-size: var(--fs-5); font-weight: 500; color: var(--text); margin-right: 2px; }
   .cv-o-dong { display: flex; justify-content: space-between; gap: 8px; font-size: var(--fs-1); color: var(--muted); line-height: 1.9; border-top: 1px solid var(--line); }
   .cv-o-dong b { font-weight: 500; color: var(--text); } .cv-o-dong.khong b { color: var(--hint); font-weight: 400; }
   .cv-ds > .cv-cn:first-child { margin-top: 0; }
@@ -1544,10 +1544,9 @@ function xrCtyThe(ds, cot) {
       + '<span>' + cxn.map(x => ten(x) + ' <span class="cv-bien">' + esc(x.b) + '</span>').join(', ') + '</span></div>' : ''); };
   // Mỗi chi nhánh một cột; trong cột tách Công vụ, Lái thử: mỗi loại một ô số đóng khung bên trái (loại, tổng xe, số theo trạng thái),
   // danh sách xe bên phải (người dùng đề xuất 22/12/2026)
-  const oSo = (ten0, xs) => { const dem = i => xs.filter(x => tt(x) === i).length;
-    const d = (nhan, n, lop) => '<div class="cv-o-dong' + (n ? '' : ' khong') + '"><span>' + nhan + '</span><b class="' + (n ? lop : '') + '">' + n + '</b></div>';
-    return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong"><b>' + xs.length + '</b> xe</div>'
-      + d('Sẵn sàng', dem(0), 't-xanh') + d('Bên ngoài', dem(1), 't-cam') + (dem(3) ? d('Chưa xác nhận', dem(3), '') : '') + (dem(2) ? d('Chưa có dữ liệu', dem(2), '') : '') + '</div>'; };   // 2 dòng sau chỉ hiện khi có xe
+  // Ô số mỗi loại: "2 / 2 xe sẵn sàng" một dòng (người dùng chốt 22/12/2026: không chia nhiều dòng; trạng thái khác xem ở nhãn trong danh sách)
+  const oSo = (ten0, xs) => { const san = xs.filter(x => tt(x) === 0).length;
+    return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong"><b>' + san + '</b> / ' + xs.length + ' xe sẵn sàng</div></div>'; };
   const veCot = c => {
     const xs = nhom[c] || [], cv = xs.filter(x => !laLt(x)), lt = xs.filter(laLt);
     const loai = (ten0, ys, dau) => ys.length ? '<div class="cv-hang">' + oSo(ten0, ys) + '<div class="cv-ds">' + xep(ys, dau, '') + '</div></div>' : '';
