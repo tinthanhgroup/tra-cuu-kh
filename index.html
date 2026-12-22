@@ -605,6 +605,8 @@
   @media (max-width: 760px) { #bc-muc { flex-wrap: wrap; margin-left: 0; } #bc-nd .card { overflow-x: auto; } }
   /* Mục Ra vào cổng (chấm giao diện 21/12/2026): chữ chính 13px theo quy chuẩn 12/13/16, chỉ trong mục này (mục khác giữ biến chung) */
   #bc-nd.xr-trang { --fs-3: 13px; font-size: 13px; }
+  /* Link xem xe công vụ cho TVBH (?xe=): bỏ tiêu đề khối lặp, ô chi nhánh trống ở thanh trên */
+  #xe-nd.xr-trang { --fs-3: 13px; font-size: 13px; } #xe-nd .cv > .card-title { display: none; } #xe-nd .xr-dau { flex-wrap: wrap; align-items: center; }
   #bc-nd.xr-trang .bang td:nth-child(2) { white-space: nowrap; }
   /* Điện thoại: dòng 1 các mục (cuộn ngang), dòng 2 chi nhánh viết tắt + ngày (chấm giao diện 21/12/2026: thanh lọc 3 dòng chiếm ~210px) */
   @media (max-width: 640px) { #bc-muc { flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #bc-cn button { padding: 0 10px; } .hang-bc { gap: 8px 6px; } #bc-muc::-webkit-scrollbar { display: none; } #bc-muc button { flex: none; }
@@ -2924,7 +2926,27 @@ $('nut-tra').onclick = () => traCuu();
 $('bien').onkeydown = $('km').onkeydown = e => { if (e.key === 'Enter') traCuu(); };
 $('thoat').onclick = thoat;
 
-(async () => {
+// Link xem xe lái thử, công vụ cho Tư vấn bán hàng (người dùng chốt 22/12/2026): ?xe=<mã>, không đăng nhập, chỉ khối xe công vụ NT + PY,
+// tự làm mới mỗi phút. Mã do máy chủ kiểm (Script Properties XE_CTY_LINK).
+const XE_MA = new URLSearchParams(location.search).get('xe');
+async function xemXeCty(nut) {
+  const nd = $('xe-nd');
+  if (nut) nut.disabled = true;
+  try {
+    const d = await goi('xeCtyXem', XE_MA);
+    nd.innerHTML = '<div class="xr-dau"><h2>Xe lái thử, xe công vụ</h2><span class="mo">Theo sổ cổng lúc ' + esc(d.luc.slice(11)) + ' ' + ngayNgan(d.luc.slice(0, 10)) + ' · tự làm mới mỗi phút</span>'
+      + '<button class="btn" id="xe-moi" style="margin-left:auto">Làm mới</button></div>' + xrCtyThe(d.ds, ['NT', 'PY'])
+      + '<div class="bc-chu">Sẵn sàng: xe đang ở đại lý. Bên ngoài: bảo vệ đã ghi xe ra, chưa ghi về (người lái, giờ ra, đã đi bao lâu; chữ đỏ: quá giờ). Chưa xác nhận / chưa có dữ liệu: bảo vệ chưa ghi xe, hỏi bảo vệ trước khi dùng.</div>';
+  } catch (e) { nd.innerHTML = '<div class="card"><p class="t-do">' + esc(e.message || String(e)) + '</p></div>'; }
+}
+if (XE_MA) {
+  document.title = 'Xe lái thử, xe công vụ';
+  document.querySelector('.topbar h1').firstChild.textContent = 'Xe lái thử, xe công vụ'; $('cn').hidden = true;
+  document.querySelector('main').innerHTML = '<div id="xe-nd" class="xr-trang"><p class="mo">Đang tải…</p></div>';
+  document.addEventListener('click', e => { if (e.target.closest('#xe-moi')) xemXeCty(e.target); });
+  xemXeCty(); setInterval(() => { if (!document.hidden) xemXeCty(); }, 60000);
+}
+else (async () => {
   try { PHIEN = JSON.parse(localStorage.getItem(KHOA_PHIEN)) || JSON.parse(sessionStorage.getItem(KHOA_PHIEN)); } catch (e) {}
   if (PHIEN && PHIEN.het && PHIEN.het < Date.now()) return hetPhien();
   if (PHIEN) {
