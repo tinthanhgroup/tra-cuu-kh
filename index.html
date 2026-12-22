@@ -1624,11 +1624,8 @@ function veBcXrTong(kq, ds) {
       const n2 = ['Xe xưởng: ' + (x.trong - x.moi) + ' xe' + (x.qua15 ? ', <span class="t-do">' + x.qua15 + ' xe quá ' + (d.lauNgay || 15) + ' ngày</span>' : '') + '.',
         x.kt ? '<span class="t-do">Cần kiểm tra ' + x.kt + '</span>' + (x.ngayDu ? ' (tới ' + ngayNgan(x.ngayDu) + ')' : '') + ': ' + x.ktChi + '.' : 'Không có việc cần kiểm tra' + (x.ngayDu ? ' (tới ' + ngayNgan(x.ngayDu) + ')' : '') + '.',
         x.kkMo ? 'Đang kiểm kê.' : !x.lanKK ? '<span class="t-do">Chưa chốt kiểm kê đầu kỳ.</span>' : x.kkQua ? '<span class="t-do">Kiểm kê ' + ngayNgan(x.lanKK) + ', quá 1 tháng.</span>' : ''];
-      // Mục 3 chỉ số xe mới ở bãi và phần lệch sổ sách nếu có (người dùng chốt 22/12/2026)
-      const n3 = ['Xe mới ở bãi: ' + x.moi + ' xe' + (km && km.loi ? '; <span class="t-do">' + esc(km.loi) + '</span>'
-        : km && km.lech ? ', <span class="t-do">lệch sổ sách ' + km.lech + '</span>:<ul>'
-          + li(km.chuaThay.map(v => esc(v.m) + ' …' + esc(v.k.slice(-6)) + ': sổ sách admin có, thực tế bãi không thấy.')
-            .concat(km.ngoaiSo.map(v => esc(v.b) + ': thực tế ở bãi, sổ sách admin không có.'))) + '</ul>' : '.')];
+      // Mục 3 chỉ đếm: số xe mới ở bãi và số lệch sổ sách, không liệt kê xe (người dùng chốt 22/12/2026; danh sách ở trang chi nhánh)
+      const n3 = ['Xe mới ở bãi: ' + x.moi + ' xe' + (km && km.loi ? '; <span class="t-do">chưa đọc được sổ sách</span>.' : km ? (km.lech ? ', <span class="t-do">lệch sổ sách ' + km.lech + ' xe</span>.' : ', khớp sổ sách.') : '.')];
       return '<div class="gc-cot"><div class="gc-cn">Hyundai ' + esc(tenCn(x.cn)) + '</div>'
         + '<div class="gc-nh">1. Xe công vụ, xe lái thử</div><ul>' + li(n1) + '</ul>'
         + '<div class="gc-nh">2. Xưởng dịch vụ</div><ul>' + li(n2) + '</ul>'
