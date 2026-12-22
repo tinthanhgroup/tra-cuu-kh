@@ -1508,6 +1508,12 @@ const TINH_CN_XE = { '79': 'NT', '49': 'ĐL', '78': 'PY' };   // mã tỉnh bi�
  *  Bên ngoài / Chưa có dữ liệu), sẵn sàng lên đầu. ds: ctyDs kèm cn (chi nhánh có cổng ghi); cot: chi nhánh làm cột (rỗng = theo dữ liệu). */
 function xrCtyThe(ds, cot) {
   const nay = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+  // Một xe có thể có ở danh sách nhiều cổng (NT, PY cùng ghi từ 22/12/2026): lấy theo cổng chi nhánh quản lý xe (nha); chi nhánh đó
+  // không ghi (ĐL) thì lấy cổng đang có xe ra ngoài (lượt ra muộn nhất), không có thì một dòng bất kỳ
+  const chon = new Map(), diem = x => x.nha ? 3 : x.ra ? 2 : 1;
+  ds.forEach(x => { const o = chon.get(x.b);
+    if (!o || diem(x) > diem(o) || (diem(x) === 2 && diem(o) === 2 && (x.ra.ngay + x.ra.gio) > (o.ra.ngay + o.ra.gio))) chon.set(x.b, x); });
+  ds = Array.from(chon.values());
   // Chi nhánh quản lý xe (máy chủ gửi chu; bản cũ: theo mã tỉnh). Đà Lạt chưa chạy, bỏ khỏi dashboard (người dùng chốt 19/12/2026):
   // xe của chi nhánh không có cột chỉ hiện khi đang ra ngoài từ cổng một chi nhánh có cột, nằm ở cột chi nhánh cổng đó
   const chuCn = x => x.chu || (x.nha ? x.cn : TINH_CN_XE[String(x.b).slice(0, 2)] || x.cn);
@@ -1528,7 +1534,7 @@ function xrCtyThe(ds, cot) {
   const xep = (xs, dau, ten0) => { if (!xs.length) return ''; const o = xs.slice().sort((a, b) => tt(a) - tt(b) || (a.b < b.b ? -1 : 1)), co = o.filter(x => tt(x) < 2), chua = o.filter(x => tt(x) === 2);
     const nh = ten0 ? ten0 + ' · ' + xs.length : '';   // ten0 rỗng: nhóm đã có ô số riêng, không cần tiêu đề nhóm
     return (co.length && nh ? '<div class="cv-cn">' + nh + '</div>' : '') + co.map((x, i) => dong(x, dau + i + 1)).join('')
-      + (chua.length ? '<div class="cv-gom" title="Bảo vệ chi nhánh này chưa ghi xe công vụ; chỉ biết khi xe ra vào cổng Phú Yên">' + (co.length || !nh ? '' : '<span class="cv-nh">' + nh + '</span>') + tag('Chưa có dữ liệu')
+      + (chua.length ? '<div class="cv-gom" title="Bảo vệ chi nhánh quản lý xe chưa ghi xe công vụ; chỉ biết khi xe ra vào cổng chi nhánh khác">' + (co.length || !nh ? '' : '<span class="cv-nh">' + nh + '</span>') + tag('Chưa có dữ liệu')
       + '<span>' + chua.map(x => ten(x) + ' <span class="cv-bien">' + esc(x.b) + '</span>').join(', ') + '</span></div>' : ''); };
   // Mỗi chi nhánh một cột; trong cột tách Công vụ, Lái thử: mỗi loại một ô số đóng khung bên trái (loại, tổng xe, số theo trạng thái),
   // danh sách xe bên phải (người dùng đề xuất 22/12/2026)
