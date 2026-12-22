@@ -606,7 +606,9 @@
   /* Mục Ra vào cổng (chấm giao diện 21/12/2026): chữ chính 13px theo quy chuẩn 12/13/16, chỉ trong mục này (mục khác giữ biến chung) */
   #bc-nd.xr-trang { --fs-3: 13px; font-size: 13px; }
   /* Link xem xe công vụ cho TVBH (?xe=): bỏ tiêu đề khối lặp, ô chi nhánh trống ở thanh trên */
-  #xe-nd.xr-trang { --fs-3: 13px; font-size: 13px; } #xe-nd .cv > .card-title { display: none; } #xe-nd .xr-dau { flex-wrap: wrap; align-items: center; }
+  #xe-nd.xr-trang { --fs-3: 13px; font-size: 13px; } #xe-nd .cv > .card-title { display: none; } #xe-nd .xe-dau { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
+  #xe-nd .xe-dau h2 { margin: 0; font-size: var(--fs-4); font-weight: 500; }
+  #xe-nd .xe-luc { font-size: var(--fs-2); color: var(--muted); } #xe-nd .xe-luc b { color: var(--text); font-weight: 500; font-size: var(--fs-4); }
   #bc-nd.xr-trang .bang td:nth-child(2) { white-space: nowrap; }
   /* Điện thoại: dòng 1 các mục (cuộn ngang), dòng 2 chi nhánh viết tắt + ngày (chấm giao diện 21/12/2026: thanh lọc 3 dòng chiếm ~210px) */
   @media (max-width: 640px) { #bc-muc { flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #bc-cn button { padding: 0 10px; } .hang-bc { gap: 8px 6px; } #bc-muc::-webkit-scrollbar { display: none; } #bc-muc button { flex: none; }
@@ -2931,13 +2933,21 @@ $('thoat').onclick = thoat;
 const XE_MA = new URLSearchParams(location.search).get('xe');
 async function xemXeCty(nut) {
   const nd = $('xe-nd');
-  if (nut) nut.disabled = true;
+  if (nut) { nut.disabled = true; nut.textContent = 'Đang tải…'; }
   try {
     const d = await goi('xeCtyXem', XE_MA);
-    nd.innerHTML = '<div class="xr-dau"><h2>Xe lái thử, xe công vụ</h2><span class="mo">Theo sổ cổng lúc ' + esc(d.luc.slice(11)) + ' ' + ngayNgan(d.luc.slice(0, 10)) + ' · tự làm mới mỗi phút</span>'
-      + '<button class="btn" id="xe-moi" style="margin-left:auto">Làm mới</button></div>' + xrCtyThe(d.ds, ['NT', 'PY'])
+    // Điện thoại là chính (người dùng 22/12/2026): giờ cập nhật nổi bật ngay dưới tiêu đề, nút Làm mới cùng hàng tiêu đề
+    // Tên trang đã ở thanh trên: hàng đầu chỉ giờ cập nhật + nút Làm mới
+    nd.innerHTML = '<div class="xe-dau"><div class="xe-luc" id="xe-luc">Cập nhật lúc <b>' + esc(d.luc.slice(11, 16)) + '</b> ngày ' + ngayNgan(d.luc.slice(0, 10)) + ' · tự làm mới mỗi phút</div><button class="btn" id="xe-moi">Làm mới</button></div>'
+      + xrCtyThe(d.ds, ['NT', 'PY'])
       + '<div class="bc-chu">Sẵn sàng: xe đang ở đại lý. Bên ngoài: bảo vệ đã ghi xe ra, chưa ghi về (người lái, giờ ra, đã đi bao lâu; chữ đỏ: quá giờ). Chưa xác nhận / chưa có dữ liệu: bảo vệ chưa ghi xe, hỏi bảo vệ trước khi dùng.</div>';
-  } catch (e) { nd.innerHTML = '<div class="card"><p class="t-do">' + esc(e.message || String(e)) + '</p></div>'; }
+  } catch (e) {
+    // Mất mạng: giữ số cũ, báo rõ đang xem số lúc nào
+    const l = $('xe-luc');
+    if (l) l.innerHTML = '<span class="t-do">Không tải được số mới (' + esc(e.message || String(e)) + ').</span> Đang hiện ' + l.innerHTML.replace(/ · tự làm mới mỗi phút$/, '').replace(/^Cập nhật lúc/, 'số lúc') + '.';
+    else nd.innerHTML = '<div class="card"><p class="t-do">' + esc(e.message || String(e)) + '</p></div>';
+    if (nut) { nut.disabled = false; nut.textContent = 'Làm mới'; }
+  }
 }
 if (XE_MA) {
   document.title = 'Xe lái thử, xe công vụ';
