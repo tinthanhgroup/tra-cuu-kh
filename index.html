@@ -470,8 +470,7 @@
   /* Toàn hệ thống: mỗi chi nhánh một thẻ, bấm vào xem chi tiết (19/12/2026; sửa theo chấm giao diện 19/12: cỡ 12/13px, 400) */
   .xr-cn-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 0 0 16px; }
   .xr-cn-luoi .card { padding-top: 12px; padding-bottom: 12px; }
-  .xr-cn-luoi .card { margin: 0; cursor: pointer; transition: border-color .15s; }
-  .xr-cn-luoi .card:hover { border-color: var(--accent); }
+  .xr-cn-luoi .card { margin: 0; }
   /* Thẻ chi nhánh: tiêu đề | xe công vụ | số + lịch; các thẻ cùng hàng chia chung dòng lưới để lịch thẳng hàng (22/12/2026) */
   .xr-cn-luoi .card.xr-cn { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
   .cn-cv, .cn-than { margin: 4px -20px 14px; padding: 0 20px 14px; border-bottom: 1px solid var(--border); }
@@ -482,10 +481,17 @@
   .cn-moi-ds > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
   .cn-moi-ds .cn-moi-ct { grid-column: 2 / -1; font-size: var(--fs-1); color: var(--muted); }
   .cn-nhan2 { margin-top: 6px; }
+  .cn-lech { font-size: var(--fs-2); }
+  .cn-lech > div { display: grid; grid-template-columns: 32px minmax(0, 1.2fr) 72px minmax(0, 1.6fr); column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+  .cn-lech > .cn-lech-dau { font-size: var(--fs-1); color: var(--muted); }
+  @media (max-width: 640px) { .cn-lech > div { grid-template-columns: 24px minmax(0, 1fr) 64px; } .cn-lech > div > span:nth-child(4) { grid-column: 2 / -1; } .cn-lech-dau span:nth-child(4) { display: none; } }
   .cn-moi-trong { font-size: var(--fs-2); }
   @media (max-width: 640px) { .cn-cv, .cn-than { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; } }
-  .cn-nhan { display: flex; justify-content: space-between; font-size: var(--fs-1); color: var(--muted); }
-  .xr-cn .o-xem { font-size: var(--fs-1); color: var(--accent); }
+  .cn-nhan { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-1); color: var(--muted); }
+  .cn-nhan > span:first-child { font-size: var(--fs-3); font-weight: 600; color: var(--text, #1f2937); }   /* tiêu đề mục 1–3 nổi bật (người dùng 22/12/2026) */
+  .cn-nhan.cn-nhan2 > span:first-child { font-size: var(--fs-2); font-weight: 500; }
+  .xr-cn .o-xem { font-size: var(--fs-1); color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; font-family: inherit; }
+  .xr-cn .o-xem:hover { text-decoration: underline; }
   .xr-cn-so { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0; }
   .xr-cn-so > div { display: flex; flex-direction: column; min-width: 0; }
   .xr-cn-so .nhan { font-size: var(--fs-1); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1631,11 +1637,15 @@ function veBcXrTong(kq, ds) {
     const dsMoi = x.moiDs.length ? '<div class="cn-moi-ds">' + x.moiDs.map(o => dong(o.l + ' ' + (o.ngay ? ngayNgan(o.ngay) + ' ' : '') + esc(o.gio), mT(o.m), esc(o.b),
       o.r ? esc([o.r.lyDo, o.r.nguoi].filter(Boolean).join(', ')) + ' · ' + (o.r.vaoLai ? 'vào ' + esc(o.r.vaoLai.slice(11)) : '<span class="' + (o.r.qua ? 't-do' : 't-cam') + '">chưa vào, ' + phutXr(o.r.phut) + '</span>') : '')).join('') + '</div>'
       : '<div class="mo cn-moi-trong">Không có xe mới nhập, xuất, ra tạm ngày ' + nVao + '.</div>';
-    const lech = km && !km.loi && km.lech ? '<div class="cn-nhan cn-nhan2"><span>Xe lệch sổ sách (' + km.lech + ')</span></div><div class="cn-moi-ds">'
-      + km.chuaThay.map(v => dong('Sổ có', mT(v.m), esc(v.k.slice(-6)), 'Sổ sách admin có, thực tế bãi không thấy')).join('')
-      + km.ngoaiSo.map(v => dong('Bãi có', mT(v.m), esc(v.b), 'Thực tế ở bãi, sổ sách admin không có')).join('') + '</div>'
+    // Xe lệch: STT | Tên xe | Số khung | Ghi chú (người dùng chốt 22/12/2026)
+    const lechDs = km && !km.loi ? km.chuaThay.map(v => [v.m, v.k.slice(-6), 'Sổ sách admin có, thực tế bãi không thấy'])
+      .concat(km.ngoaiSo.map(v => [v.m, v.b, 'Thực tế ở bãi, sổ sách admin không có'])) : [];
+    const lech = lechDs.length ? '<div class="cn-nhan cn-nhan2"><span>Xe lệch sổ sách (' + lechDs.length + ')</span></div><div class="cn-lech">'
+      + '<div class="cn-lech-dau"><span>STT</span><span>Tên xe</span><span>Số khung</span><span>Ghi chú</span></div>'
+      + lechDs.map((v, i) => '<div><span class="mo">' + (i + 1) + '</span><span>' + mT(v[0]) + '</span><span>' + esc(v[1]) + '</span><span class="mo">' + v[2] + '</span></div>').join('') + '</div>'
       : km && km.loi ? '<div class="t-do cn-moi-trong">Chưa đọc được sổ sách kho xe.</div>' : '';
-    return '<div class="card xr-cn" data-xr-cn="' + esc(x.cn) + '"><div class="dau-card"><h2 class="card-title">Hyundai ' + tenCn(x.cn) + ' ' + kkCn(x) + '</h2><span class="o-xem">Xem chi tiết ›</span></div>'
+    // Chỉ nút "Xem chi tiết" mở trang chi nhánh (người dùng chốt 22/12/2026: chạm cả thẻ dễ bấm nhầm; đã có nút lọc chi nhánh)
+    return '<div class="card xr-cn"><div class="dau-card"><h2 class="card-title">Hyundai ' + tenCn(x.cn) + ' ' + kkCn(x) + '</h2><button class="o-xem" data-xr-cn="' + esc(x.cn) + '">Xem chi tiết ›</button></div>'
       + (cvCn[x.cn] || '')
       + '<div class="cn-than"><div class="cn-nhan"><span>2. Xưởng dịch vụ</span></div><div class="xr-cn-so cn-so">' + so('Xe xưởng', x.trong - x.moi) + so('Đang ra tạm', x.tam, x.tamQua ? x.tamQua + ' quá giờ' : '')
       + so('Vào ' + nVao, x.vaoSc) + so('Ra cổng ' + nVao, x.raSc) + '</div>'
