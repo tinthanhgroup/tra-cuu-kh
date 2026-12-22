@@ -1561,7 +1561,8 @@ function xrCtyThe(ds, cot, rieng) {   // rieng: trả { chi nhánh → phần xe
   const nay = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
   // Một xe có thể có ở danh sách nhiều cổng (NT, PY cùng ghi từ 22/12/2026): lấy theo cổng chi nhánh quản lý xe (nha); chi nhánh đó
   // không ghi (ĐL) thì lấy cổng đang có xe ra ngoài (lượt ra muộn nhất), không có thì một dòng bất kỳ
-  const chon = new Map(), diem = x => x.nha ? 3 : x.ra ? 2 : 1;
+  // Cổng quản lý xe chưa xác nhận (chưa từng ghi) mà cổng khác đang ghi xe ra: lấy dòng đang ra (Palisade 000559 ra từ cổng PY, 22/12/2026)
+  const chon = new Map(), diem = x => x.nha && x.xn !== false ? 3 : x.ra ? 2 : x.nha ? 1.5 : 1;
   ds.forEach(x => { const o = chon.get(x.b);
     if (!o || diem(x) > diem(o) || (diem(x) === 2 && diem(o) === 2 && (x.ra.ngay + x.ra.gio) > (o.ra.ngay + o.ra.gio))) chon.set(x.b, x); });
   ds = Array.from(chon.values());
