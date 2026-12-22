@@ -471,6 +471,11 @@
   .xr-cn-luoi .card { padding-top: 12px; padding-bottom: 12px; }
   .xr-cn-luoi .card { margin: 0; cursor: pointer; transition: border-color .15s; }
   .xr-cn-luoi .card:hover { border-color: var(--accent); }
+  /* Thẻ chi nhánh: tiêu đề | xe công vụ | số + lịch; các thẻ cùng hàng chia chung dòng lưới để lịch thẳng hàng (22/12/2026) */
+  .xr-cn-luoi .card.xr-cn { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+  .cn-cv { margin: 4px -20px 14px; padding: 0 20px 14px; border-bottom: 1px solid var(--border); cursor: default; }
+  @media (max-width: 640px) { .cn-cv { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; } }
+  .cn-nhan { display: flex; justify-content: space-between; font-size: var(--fs-1); color: var(--muted); }
   .xr-cn .o-xem { font-size: var(--fs-1); color: var(--accent); }
   .xr-cn-so { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0; }
   .xr-cn-so > div { display: flex; flex-direction: column; min-width: 0; }
@@ -1509,7 +1514,7 @@ const TINH_CN_XE = { '79': 'NT', '49': 'ĐL', '78': 'PY' };   // mã tỉnh bi�
 /** Khối Xe công vụ, lái thử đầu trang (người dùng chốt 19/12/2026): GĐBH xem nhanh để duyệt cho nhân viên dùng xe → mỗi đại lý một cột
  *  (Toàn hệ thống: cố định NT | PY | ĐL), trong cột chia Công vụ, Lái thử; mỗi xe một dòng, nhãn trạng thái đầu dòng (Sẵn sàng /
  *  Bên ngoài / Chưa có dữ liệu), sẵn sàng lên đầu. ds: ctyDs kèm cn (chi nhánh có cổng ghi); cot: chi nhánh làm cột (rỗng = theo dữ liệu). */
-function xrCtyThe(ds, cot) {
+function xrCtyThe(ds, cot, rieng) {   // rieng: trả { chi nhánh → phần xe công vụ } để đặt trong thẻ chi nhánh (trang Toàn hệ thống)
   const nay = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
   // Một xe có thể có ở danh sách nhiều cổng (NT, PY cùng ghi từ 22/12/2026): lấy theo cổng chi nhánh quản lý xe (nha); chi nhánh đó
   // không ghi (ĐL) thì lấy cổng đang có xe ra ngoài (lượt ra muộn nhất), không có thì một dòng bất kỳ
@@ -1547,15 +1552,17 @@ function xrCtyThe(ds, cot) {
   // Ô số mỗi loại: "2 / 2 xe sẵn sàng" một dòng (người dùng chốt 22/12/2026: không chia nhiều dòng; trạng thái khác xem ở nhãn trong danh sách)
   const oSo = (ten0, xs) => { const san = xs.filter(x => tt(x) === 0).length;
     return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong"><b>' + san + '</b> / ' + xs.length + ' xe sẵn sàng</div></div>'; };
-  const veCot = c => {
+  const veCot = (c, coDau) => {
     const xs = nhom[c] || [], cv = xs.filter(x => !laLt(x)), lt = xs.filter(laLt);
     const loai = (ten0, ys, dau) => ys.length ? '<div class="cv-hang">' + oSo(ten0, ys) + '<div class="cv-ds">' + xep(ys, dau, '') + '</div></div>' : '';
     // Trang chi nhánh (1 cột): tiêu đề trang đã có tên chi nhánh, không ghi lại (chấm giao diện 22/12/2026)
-    return '<div class="cv-cot">' + (cacCot.length > 1 ? '<div class="cv-dau"><span class="cv-ten-cn">Hyundai ' + esc(TEN_CN[c] || c) + '</span>' + (xs.length ? '<span class="cv-dem">' + xs.length + ' xe</span>' : '') + '</div>' : '')
+    return '<div class="cv-cot">' + (coDau ? '<div class="cv-dau"><span class="cv-ten-cn">Hyundai ' + esc(TEN_CN[c] || c) + '</span>' + (xs.length ? '<span class="cv-dem">' + xs.length + ' xe</span>' : '') + '</div>' : '')
       + loai('Công vụ', cv, 0) + loai('Lái thử', lt, cv.filter(x => tt(x) < 2).length)   // STT liên tục theo dòng có số (xe gom 1 dòng không đánh số)
       + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div>';
   };
-  return '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(veCot).join('') + '</div>'
+  if (rieng) { const kq = {}; cacCot.forEach(c => { const n = (nhom[c] || []).length;
+    kq[c] = '<div class="cn-cv"><div class="cn-nhan"><span>Xe công vụ, lái thử</span>' + (n ? '<span>' + n + ' xe</span>' : '') + '</div>' + veCot(c, false) + '</div>'; }); return kq; }
+  return '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(c => veCot(c, cacCot.length > 1)).join('') + '</div>'
     + '</div>';
 }
 
@@ -1571,15 +1578,16 @@ function veBcXrTong(kq, ds) {
   // 4 số bên trái, lịch tồn xưởng bên phải
   const kkCn = x => '<span class="cn-kk">Kiểm kê: ' + (x.kkMo ? '<span class="t-do">đang kiểm kê' + (x.lanKK ? '' : ' đầu kỳ') + '</span>' : x.lanKK ? (x.kkQua ? '<span class="t-do">' + ngayNgan(x.lanKK) + ', quá 1 tháng</span>' : ngayNgan(x.lanKK)) : '<span class="t-do">chưa chốt đầu kỳ</span>') + '</span>';
   // 4 chỉ số một hàng trên lịch (người dùng chốt 19/12/2026)
+  // Xe công vụ nằm đầu thẻ chi nhánh, tên chi nhánh chỉ ghi một lần (người dùng chốt 22/12/2026; trước đó là khối riêng đầu trang)
+  const cty = [].concat(...kq.map(d => (d.ctyDs || []).map(x => Object.assign({ cn: d.cn }, x))));
+  const cvCn = kq.some(d => d.coCty) ? xrCtyThe(cty, ['NT', 'PY'], true) : {};
   const theCn = tt.map(x => '<div class="card xr-cn" data-xr-cn="' + esc(x.cn) + '"><div class="dau-card"><h2 class="card-title">Hyundai ' + tenCn(x.cn) + ' ' + kkCn(x) + '</h2><span class="o-xem">Xem chi tiết ›</span></div>'
-    + '<div class="cn-than"><div class="xr-cn-so cn-so">' + so('Trong xưởng', x.trong, x.moi ? 'gồm ' + x.moi + ' xe mới' : '') + so('Đang ra ngoài', x.ngoai, x.tamQua ? x.tamQua + ' ra tạm quá giờ' : '')
+    + (cvCn[x.cn] || '') + '<div class="cn-than"><div class="xr-cn-so cn-so">' + so('Trong xưởng', x.trong, x.moi ? 'gồm ' + x.moi + ' xe mới' : '') + so('Đang ra ngoài', x.ngoai, x.tamQua ? x.tamQua + ' ra tạm quá giờ' : '')
     + so('Vào ' + nVao, x.vao) + so('Ra cổng ' + nVao, x.ra) + '</div>'
     + '<div class="cn-lich" title="' + esc(lichGhi.replace(/<[^>]+>/g, '')) + '"><div id="xr-lich-' + esc(x.cn) + '" class="lc-gon"><p class="mo">Đang tải…</p></div></div></div></div>').join('');
-  const cty = [].concat(...kq.map(d => (d.ctyDs || []).map(x => Object.assign({ cn: d.cn }, x))));
   const mocDms = d0.mocDms || '', dmsLuc = mocDms ? mocDms.slice(11, 16) + ' ' + ngayNgan(mocDms) : '';
   // Khối xe công vụ đầu trang, không thu gọn (người dùng chốt lại 21/12/2026: GĐBH xem nhanh để duyệt cho nhân viên dùng xe)
   $('bc-nd').innerHTML = '<div class="xr-dau"><h2>Tình trạng xe – Toàn hệ thống</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
-    + (kq.some(d => d.coCty) ? xrCtyThe(cty, ['NT', 'PY']) : '')
     + '<div class="xr-cn-luoi">' + theCn + '</div>';
   xrGonDt();
   tt.forEach(x => xrLich(x.cn, lichSt(x.cn).thang || d0.ngay.slice(0, 7)));
@@ -1594,12 +1602,14 @@ function xrKhung(ds, ngay) {
   const dau = ten => '<div class="xr-dau"><h2>Tình trạng xe – ' + ten + '</h2><span class="mo">Đang tải số liệu…</span></div>';
   // Giữ đúng chỗ (chấm giao diện 22/12/2026: khung chờ làm trang nhảy khi số về): dùng chiều cao khối xe công vụ, số ô, chiều cao
   // nhóm biểu đồ của lần xem trước (xrNhoKhung); chưa có thì ước lượng
-  const nho = xrKhungNho(BC.cn) || { cv: BC.cn === 'ALL' ? 240 : 160, so: 4, bd: 230 };
+  const nho = xrKhungNho(BC.cn) || { cv: BC.cn === 'ALL' ? 190 : 160, so: 4, bd: 230 };
   const cv = nho.cv ? '<div class="card cv" style="min-height:' + nho.cv + 'px"><h2 class="card-title">Xe công vụ, lái thử</h2><span class="sk dai"></span></div>' : '';
   if (BC.cn === 'ALL') {
     const so = nhan => '<div><span class="nhan">' + nhan + '</span><div class="so-dong"><b>' + sk + '</b></div></div>';
     const cacXr = ds.filter(c => c !== 'ALL');
-    nd.innerHTML = dau('Toàn hệ thống') + cv + '<div class="xr-cn-luoi">' + cacXr.map(c => '<div class="card xr-cn"><div class="dau-card"><h2 class="card-title">Hyundai ' + esc(TEN_CN[c] || c) + '</h2></div>'
+    // Xe công vụ nằm trong thẻ chi nhánh (22/12/2026): khung chờ cũng vậy, cao bằng lần xem trước
+    const cvO = nho.cv ? '<div class="cn-cv" style="min-height:' + nho.cv + 'px"><div class="cn-nhan"><span>Xe công vụ, lái thử</span></div><span class="sk dai"></span></div>' : '';
+    nd.innerHTML = dau('Toàn hệ thống') + '<div class="xr-cn-luoi">' + cacXr.map(c => '<div class="card xr-cn"><div class="dau-card"><h2 class="card-title">Hyundai ' + esc(TEN_CN[c] || c) + '</h2></div>' + cvO
       + '<div class="cn-than"><div class="xr-cn-so cn-so">' + so('Trong xưởng') + so('Đang ra ngoài') + so('Vào ' + nVao) + so('Ra cổng ' + nVao) + '</div>'
       + '<div class="cn-lich"><div id="xr-lich-' + esc(c) + '" class="lc-gon"></div></div></div></div>').join('') + '</div>';
     cacXr.forEach(c => xrLich(c, lichSt(c).thang || ngayX.slice(0, 7)));
@@ -1614,8 +1624,8 @@ function xrKhung(ds, ngay) {
 
 /** Ghi bố cục trang vừa vẽ (theo chi nhánh, trong phiên trình duyệt) để khung chờ lần sau giữ đúng chỗ. */
 function xrNhoKhung(cn) {
-  const nd = $('bc-nd'), cv = nd.querySelector('.card.cv'), bd = nd.querySelector('.xr-bd');
-  const v = { cv: cv ? cv.offsetHeight : 0, so: nd.querySelectorAll('.bc-so.xr-so > div').length || 4, bd: bd ? bd.offsetHeight : 230 };
+  const nd = $('bc-nd'), cv = nd.querySelector('.card.cv'), bd = nd.querySelector('.xr-bd'), cnCv = [...nd.querySelectorAll('.cn-cv')];
+  const v = { cv: cv ? cv.offsetHeight : cnCv.length ? Math.max(...cnCv.map(e => e.offsetHeight)) : 0, so: nd.querySelectorAll('.bc-so.xr-so > div').length || 4, bd: bd ? bd.offsetHeight : 230 };
   try { sessionStorage.setItem('xrKhung|' + cn, JSON.stringify(v)); } catch (e) {}
 }
 function xrKhungNho(cn) { try { return JSON.parse(sessionStorage.getItem('xrKhung|' + cn) || 'null'); } catch (e) { return null; } }
@@ -2788,7 +2798,7 @@ $('bc-nd').onclick = e => {
   if (lng) { const [c, d] = lng.dataset.lichNgay.split('|'), st = lichSt(c); st.chon = st.chon === d ? null : d; veLich(c); return; }
   const lth = e.target.closest('[data-lich-thang]');
   if (lth) { const [c, t] = lth.dataset.lichThang.split('|'); xrLich(c, t); return; }
-  if (e.target.closest('.cn-lich')) return;   // bấm vùng lịch (ô trống, chữ) không mở chi tiết chi nhánh
+  if (e.target.closest('.cn-lich, .cn-cv')) return;   // bấm vùng lịch (ô trống, chữ) không mở chi tiết chi nhánh
   const xc = e.target.closest('[data-xr-cn]');
   if (xc) { BC.cn = xc.dataset.xrCn; bcTai(); window.scrollTo(0, 0); return; }
   const xk = e.target.closest('[data-xt-khau]');
