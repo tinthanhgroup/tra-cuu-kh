@@ -545,7 +545,8 @@
   .cv-gom .tag { flex: none; } .cv-gom .cv-nh { flex: none; width: 72px; white-space: nowrap; color: var(--muted); } .cv-gom .cv-bien { color: var(--hint); }
   .cv-ghi { margin-top: 8px; }
   /* Mỗi chi nhánh: ô số đóng khung trái, danh sách phải (người dùng đề xuất 22/12/2026) */
-  .cv-cot { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .cv-hang { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 10px; }
+  .cv-ten-cn { font-weight: 500; font-size: var(--fs-3); }
   .cv-o { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; background: var(--head); }
   .cv-o .cv-loai { font-size: var(--fs-2); }
   .cv-tong { color: var(--muted); font-size: var(--fs-2); margin: 2px 0 6px; } .cv-tong b { font-size: var(--fs-5); font-weight: 500; color: var(--text); margin-right: 2px; }
@@ -553,7 +554,7 @@
   .cv-o-dong b { font-weight: 500; color: var(--text); } .cv-o-dong.khong b { color: var(--hint); font-weight: 400; }
   .cv-ds > .cv-cn:first-child { margin-top: 0; }
   @media (max-width: 900px) { .cv-2 { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 760px) { .cv-cot { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  @media (max-width: 760px) { .cv-hang { grid-template-columns: minmax(0, 1fr); gap: 8px; }
     .cv-o { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 8px 12px; } .cv-o .cv-loai { flex-basis: 100%; } .cv-tong { margin: 0; }
     .cv-o-dong { border: 0; gap: 4px; line-height: 1.6; }
     /* dòng xe: lưới STT | nhãn | tên, biển, chi tiết xếp dưới nhau (chấm giao diện 22/12/2026: tránh vỡ dòng) */
@@ -1525,18 +1526,22 @@ function xrCtyThe(ds, cot) {
   // Xe Sẵn sàng / Bên ngoài: mỗi xe một dòng có STT; xe Chưa có dữ liệu gom 1 dòng chữ (người dùng chốt 19/12/2026: cả trang vừa 1 màn hình laptop)
   // Nhóm có xe dạng dòng: tiêu đề nhóm riêng; nhóm chỉ có xe chưa có dữ liệu: tên nhóm đứng đầu dòng gom
   const xep = (xs, dau, ten0) => { if (!xs.length) return ''; const o = xs.slice().sort((a, b) => tt(a) - tt(b) || (a.b < b.b ? -1 : 1)), co = o.filter(x => tt(x) < 2), chua = o.filter(x => tt(x) === 2);
-    const nh = ten0 + ' · ' + xs.length;
-    return (co.length ? '<div class="cv-cn">' + nh + '</div>' : '') + co.map((x, i) => dong(x, dau + i + 1)).join('')
-      + (chua.length ? '<div class="cv-gom" title="Bảo vệ chi nhánh này chưa ghi xe công vụ; chỉ biết khi xe ra vào cổng Phú Yên">' + (co.length ? '' : '<span class="cv-nh">' + nh + '</span>') + tag('Chưa có dữ liệu')
+    const nh = ten0 ? ten0 + ' · ' + xs.length : '';   // ten0 rỗng: nhóm đã có ô số riêng, không cần tiêu đề nhóm
+    return (co.length && nh ? '<div class="cv-cn">' + nh + '</div>' : '') + co.map((x, i) => dong(x, dau + i + 1)).join('')
+      + (chua.length ? '<div class="cv-gom" title="Bảo vệ chi nhánh này chưa ghi xe công vụ; chỉ biết khi xe ra vào cổng Phú Yên">' + (co.length || !nh ? '' : '<span class="cv-nh">' + nh + '</span>') + tag('Chưa có dữ liệu')
       + '<span>' + chua.map(x => ten(x) + ' <span class="cv-bien">' + esc(x.b) + '</span>').join(', ') + '</span></div>' : ''); };
-  // Mỗi chi nhánh: ô số đóng khung bên trái (tên, tổng xe, số theo trạng thái), danh sách xe bên phải (người dùng đề xuất 22/12/2026)
+  // Mỗi chi nhánh một cột; trong cột tách Công vụ, Lái thử: mỗi loại một ô số đóng khung bên trái (loại, tổng xe, số theo trạng thái),
+  // danh sách xe bên phải (người dùng đề xuất 22/12/2026)
+  const oSo = (ten0, xs) => { const dem = i => xs.filter(x => tt(x) === i).length;
+    const d = (nhan, n, lop) => '<div class="cv-o-dong' + (n ? '' : ' khong') + '"><span>' + nhan + '</span><b class="' + (n ? lop : '') + '">' + n + '</b></div>';
+    return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong"><b>' + xs.length + '</b> xe</div>'
+      + d('Sẵn sàng', dem(0), 't-xanh') + d('Bên ngoài', dem(1), 't-cam') + d('Chưa có dữ liệu', dem(2), '') + '</div>'; };
   const veCot = c => {
-    const xs = nhom[c] || [], cv = xs.filter(x => !laLt(x)), lt = xs.filter(laLt), dem = i => xs.filter(x => tt(x) === i).length;
-    const dong = (nhan, n, lop) => '<div class="cv-o-dong' + (n ? '' : ' khong') + '"><span>' + nhan + '</span><b class="' + (n ? lop : '') + '">' + n + '</b></div>';
-    return '<div class="cv-cot"><div class="cv-o"><div class="cv-loai">Hyundai ' + esc(TEN_CN[c] || c) + '</div><div class="cv-tong"><b>' + xs.length + '</b> xe</div>'
-      + dong('Sẵn sàng', dem(0), 't-xanh') + dong('Bên ngoài', dem(1), 't-cam') + dong('Chưa có dữ liệu', dem(2), '') + '</div>'
-      + '<div class="cv-ds">' + xep(cv, 0, 'Công vụ') + xep(lt, cv.length, 'Lái thử')
-      + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div></div>';
+    const xs = nhom[c] || [], cv = xs.filter(x => !laLt(x)), lt = xs.filter(laLt);
+    const loai = (ten0, ys, dau) => ys.length ? '<div class="cv-hang">' + oSo(ten0, ys) + '<div class="cv-ds">' + xep(ys, dau, '') + '</div></div>' : '';
+    return '<div class="cv-cot"><div class="cv-dau"><span class="cv-ten-cn">Hyundai ' + esc(TEN_CN[c] || c) + '</span>' + (xs.length ? '<span class="cv-dem">' + xs.length + ' xe</span>' : '') + '</div>'
+      + loai('Công vụ', cv, 0) + loai('Lái thử', lt, cv.length)
+      + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div>';
   };
   return '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(veCot).join('') + '</div>'
     + '</div>';
