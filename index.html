@@ -1621,20 +1621,20 @@ function veBcXrTong(kq, ds) {
       const n1 = !cv || !cv.tong ? ['Chưa có xe trong danh sách.'] : [cv.san + ' / ' + cv.tong + ' xe sẵn sàng.',
         cv.ngoai.length ? 'Đang ra ngoài: ' + cv.ngoai.map(o => o.ten + (o.r ? ' (' + (o.r.nguoi ? esc(o.r.nguoi) + ', ' : '') + (o.r.qua ? '<span class="t-do">' + phutXr(o.r.phut) + '</span>' : phutXr(o.r.phut)) + ')' : '')).join('; ') + '.' : '',
         cv.cxn ? cv.cxn + ' xe chưa xác nhận: bảo vệ bấm "Có ở bãi" hoặc "Ra".' : '', cv.chua ? cv.chua + ' xe chưa có dữ liệu ở cổng.' : ''];
-      const n2 = ['Xe xưởng ' + (x.trong - x.moi) + (x.qua15 ? ', <span class="t-do">' + x.qua15 + ' xe quá ' + (d.lauNgay || 15) + ' ngày</span>' : '') + '.',
+      const n2 = ['Xe xưởng: ' + (x.trong - x.moi) + ' xe' + (x.qua15 ? ', <span class="t-do">' + x.qua15 + ' xe quá ' + (d.lauNgay || 15) + ' ngày</span>' : '') + '.',
         x.kt ? '<span class="t-do">Cần kiểm tra ' + x.kt + '</span>' + (x.ngayDu ? ' (tới ' + ngayNgan(x.ngayDu) + ')' : '') + ': ' + x.ktChi + '.' : 'Không có việc cần kiểm tra' + (x.ngayDu ? ' (tới ' + ngayNgan(x.ngayDu) + ')' : '') + '.',
         x.kkMo ? 'Đang kiểm kê.' : !x.lanKK ? '<span class="t-do">Chưa chốt kiểm kê đầu kỳ.</span>' : x.kkQua ? '<span class="t-do">Kiểm kê ' + ngayNgan(x.lanKK) + ', quá 1 tháng.</span>' : ''];
-      const n3 = !km ? ['Bãi ' + x.moi + ' xe; chưa đối chiếu sổ sách (sắp triển khai).']
-        : km.loi ? ['<span class="t-do">' + esc(km.loi) + '</span>']
-        : ['Bãi ' + x.moi + ' xe, sổ sách ' + km.tong + ' xe chưa giao' + (km.lech ? ', <span class="t-do">lệch ' + km.lech + '</span>:<ul>'
+      // Mục 3 chỉ số xe mới ở bãi và phần lệch sổ sách nếu có (người dùng chốt 22/12/2026)
+      const n3 = ['Xe mới ở bãi: ' + x.moi + ' xe' + (km && km.loi ? '; <span class="t-do">' + esc(km.loi) + '</span>'
+        : km && km.lech ? ', <span class="t-do">lệch sổ sách ' + km.lech + '</span>:<ul>'
           + li(km.chuaThay.map(v => esc(v.m) + ' …' + esc(v.k.slice(-6)) + ': sổ sách admin có, thực tế bãi không thấy.')
-            .concat(km.ngoaiSo.map(v => esc(v.b) + ': thực tế ở bãi, sổ sách admin không có.'))) + '</ul>' : ': khớp.')];
+            .concat(km.ngoaiSo.map(v => esc(v.b) + ': thực tế ở bãi, sổ sách admin không có.'))) + '</ul>' : '.')];
       return '<div class="gc-cot"><div class="gc-cn">Hyundai ' + esc(tenCn(x.cn)) + '</div>'
         + '<div class="gc-nh">1. Xe công vụ, xe lái thử</div><ul>' + li(n1) + '</ul>'
         + '<div class="gc-nh">2. Xưởng dịch vụ</div><ul>' + li(n2) + '</ul>'
         + '<div class="gc-nh">3. Kho xe mới</div><ul>' + li(n3) + '</ul></div>';
     }).join('') + '</div>'
-    + (kq.some(d => d.khoMoi && !d.khoMoi.loi) ? '<div class="bc-chu">Kho xe mới: sổ sách là xe kho chưa giao trên báo cáo bán hàng (DATA TỔNG, lúc ' + esc((kq.find(d => d.khoMoi && d.khoMoi.luc) || { khoMoi: {} }).khoMoi.luc || '') + '), so 6 số cuối số khung với xe mới bảo vệ ghi đang ở bãi.</div>' : '') + '</div>';
+    + '</div>';
   xrGonDt();
   tt.forEach(x => xrLich(x.cn, lichSt(x.cn).thang || d0.ngay.slice(0, 7)));
 }
