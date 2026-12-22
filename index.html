@@ -468,6 +468,11 @@
   .bc-so > div.bam:hover { border-color: var(--accent); }
   .xr-phu { font-size: var(--fs-1); margin-top: 4px; }
   /* Toàn hệ thống: mỗi chi nhánh một thẻ, bấm vào xem chi tiết (19/12/2026; sửa theo chấm giao diện 19/12: cỡ 12/13px, 400) */
+  .xr-gc .gc-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px 32px; margin-top: 8px; }
+  .xr-gc .gc-cn { font-weight: 500; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .xr-gc .gc-nh { font-size: var(--fs-2); font-weight: 500; margin: 10px 0 2px; }
+  .xr-gc ul { margin: 0; padding-left: 18px; font-size: var(--fs-2); line-height: 1.6; }
+  .xr-gc ul ul { list-style: circle; }
   .xr-cn-luoi { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin: 0 0 16px; }
   .xr-cn-luoi .card { padding-top: 12px; padding-bottom: 12px; }
   .xr-cn-luoi .card { margin: 0; cursor: pointer; transition: border-color .15s; }
@@ -1519,7 +1524,7 @@ function xrTomTat(d) {
   const chuaTT = xd ? xd.chua + xd.mo : 0, thieu = xd && xd.thieu || 0, khongVao = xd && xd.khongVao || 0;
   const ktDs = [[chuaTT, 'ra chưa đủ thanh toán'], [thieu, 'đã thanh toán chưa ghi ra'], [raMo, 'đã ra, lệnh DMS còn mở'], [khongLenh, 'trong xưởng không có lệnh mở'], [khongVao, 'DMS mở lệnh, cổng không ghi vào']].filter(a => a[0]);
   const km = xrKhoMoi(d);
-  return { cn: d.cn, moiLech: km ? km.lech : 0, trong: xt.length, moi: xt.filter(laMoi).length, qua7: xt.filter(x => x.ngay > XT_CAM).length, qua15: xt.filter(x => x.ngay > d.lauNgay).length,
+  return { cn: d.cn, moiLech: km ? km.lech : 0, trong: xt.length, moi: xt.filter(laMoi).length, qua7: xt.filter(x => x.ngay > XT_CAM).length, qua15: xt.filter(x => !laMoi(x) && x.ngay > d.lauNgay).length,
     vao: d.nay.vao.length, ra: d.nay.cong.length, ngoai: d.dangTam.length + (d.ctyNgoai || []).length, tamQua: d.dangTam.filter(r => r.qua).length,
     kt: ktDs.reduce((s, a) => s + a[0], 0), ktChi: ktDs.slice().sort((a, b) => b[0] - a[0]).slice(0, 2).map(a => a[0] + ' ' + a[1]).join(', ') + (ktDs.length > 2 ? ' và ' + (ktDs.length - 2) + ' việc khác' : ''), ngayDu: ngayDu, lanKK: d.lanKK, kkMo: d.kkMo,
     kkQua: !d.lanKK || (Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5 > (d.kkNhac || 35) };
@@ -1576,7 +1581,11 @@ function xrCtyThe(ds, cot, rieng) {   // rieng: trả { chi nhánh → phần xe
       + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div>';
   };
   if (rieng) { const kq = {}; cacCot.forEach(c => { const n = (nhom[c] || []).length;
-    kq[c] = '<div class="cn-cv"><div class="cn-nhan"><span>Xe công vụ, lái thử</span>' + (n ? '<span>' + n + ' xe</span>' : '') + '</div>' + veCot(c, false) + '</div>'; }); return kq; }
+    kq[c] = '<div class="cn-cv"><div class="cn-nhan"><span>Xe công vụ, lái thử</span>' + (n ? '<span>' + n + ' xe</span>' : '') + '</div>' + veCot(c, false) + '</div>'; });
+    // Tóm tắt cho phần Ghi chú cuối trang Toàn hệ thống (không liệt kê, không đếm vào thẻ)
+    Object.defineProperty(kq, 'tom', { value: c => { const xs = nhom[c] || [], d = k => xs.filter(x => tt(x) === k);
+      return { tong: xs.length, san: d(0).length, ngoai: d(1).map(x => ({ ten: ten(x) + ' ' + esc(x.b), r: x.ra })), chua: d(2).length, cxn: d(3).length }; } });
+    return kq; }
   return '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(c => veCot(c, cacCot.length > 1)).join('') + '</div>'
     + '</div>';
 }
@@ -1604,20 +1613,28 @@ function veBcXrTong(kq, ds) {
   // Khối xe công vụ đầu trang, không thu gọn (người dùng chốt lại 21/12/2026: GĐBH xem nhanh để duyệt cho nhân viên dùng xe)
   $('bc-nd').innerHTML = '<div class="xr-dau"><h2>Tình trạng xe – Toàn hệ thống</h2><span class="mo">Sổ cổng: thời gian thực · DMS: lúc ' + (dmsLuc || '–') + ' (tải 19h hằng ngày)</span></div>'
     + '<div class="xr-cn-luoi">' + theCn + '</div>'
-    // Ghi chú xe mới lệch sổ sách, cuối trang Toàn hệ thống (người dùng chốt 22/12/2026): Lý do chỉ nêu hiện tượng
-    + (() => {
-      const kms = kq.map(d => ({ d: d, km: xrKhoMoi(d) })).filter(a => a.km && (a.km.loi || a.km.lech));
-      if (!kms.length) return '';
-      const nhieu = kms.length > 1, cnO = d => nhieu ? [esc(tenCn(d.cn))] : [];
-      const dong = [].concat(...kms.filter(a => !a.km.loi).map(({ d, km }) =>
-        km.chuaThay.map(x => cnO(d).concat([esc(x.k), esc(x.m), esc(x.mau), (x.ban ? 'Đã bán, chờ giao' : 'Tồn kho') + (x.nk ? ' <span class="mo">nhập ' + ngayNgan(x.nk) + '</span>' : ''), 'Sổ sách admin có, thực tế bãi không thấy']))
-          .concat(km.ngoaiSo.map(x => cnO(d).concat([esc(x.b), xrTrong(x.m), '<span class="dash">–</span>', '<span class="dash">–</span>', 'Thực tế ở bãi (bảo vệ ghi vào ' + (x.vao ? ngayNgan(x.vao) : '–') + '), sổ sách admin không có'])))));
-      const luc = (kms.find(a => a.km.luc) || {}).km;
-      return '<div class="card xr-lech"><h2 class="card-title">Xe mới lệch sổ sách' + (nhieu ? '' : ' – Hyundai ' + esc(tenCn(kms[0].d.cn))) + ' (' + dong.length + ')</h2>'
-        + '<div class="bc-chu">Sổ sách: xe kho chưa giao trên báo cáo bán hàng (DATA TỔNG' + (luc ? ', lúc ' + esc(luc.luc) : '') + '); bãi: xe mới bảo vệ ghi đang ở bãi. So 6 số cuối số khung.'
-        + kms.filter(a => a.km.loi).map(a => ' <span class="t-do">' + esc(a.km.loi) + '</span>').join('') + '</div>'
-        + (dong.length ? '<div class="bang-gon">' + bang((nhieu ? ['Chi nhánh'] : []).concat(['Số khung', 'Model', 'Màu', 'Sổ sách', 'Lý do']), dong, [], 0) + '</div>' : '') + '</div>';
-    })();
+    // Ghi chú cuối trang Toàn hệ thống (người dùng chốt 22/12/2026): tóm tắt, mỗi chi nhánh một cột, 3 nhóm: xe công vụ – lái thử,
+    // xưởng dịch vụ, kho xe mới (lệch sổ sách chỉ nêu hiện tượng)
+    + '<div class="card xr-gc"><h2 class="card-title">Ghi chú</h2><div class="gc-2">' + tt.map(x => {
+      const d = kq.find(k => k.cn === x.cn) || {}, km = xrKhoMoi(d), cv = cvCn.tom ? cvCn.tom(x.cn) : null;
+      const li = a => a.filter(Boolean).map(t => '<li>' + t + '</li>').join('');
+      const n1 = !cv || !cv.tong ? ['Chưa có xe trong danh sách.'] : [cv.san + ' / ' + cv.tong + ' xe sẵn sàng.',
+        cv.ngoai.length ? 'Đang ra ngoài: ' + cv.ngoai.map(o => o.ten + (o.r ? ' (' + (o.r.nguoi ? esc(o.r.nguoi) + ', ' : '') + (o.r.qua ? '<span class="t-do">' + phutXr(o.r.phut) + '</span>' : phutXr(o.r.phut)) + ')' : '')).join('; ') + '.' : '',
+        cv.cxn ? cv.cxn + ' xe chưa xác nhận: bảo vệ bấm "Có ở bãi" hoặc "Ra".' : '', cv.chua ? cv.chua + ' xe chưa có dữ liệu ở cổng.' : ''];
+      const n2 = ['Xe xưởng ' + (x.trong - x.moi) + (x.qua15 ? ', <span class="t-do">' + x.qua15 + ' xe quá ' + (d.lauNgay || 15) + ' ngày</span>' : '') + '.',
+        x.kt ? '<span class="t-do">Cần kiểm tra ' + x.kt + '</span>' + (x.ngayDu ? ' (tới ' + ngayNgan(x.ngayDu) + ')' : '') + ': ' + x.ktChi + '.' : 'Không có việc cần kiểm tra' + (x.ngayDu ? ' (tới ' + ngayNgan(x.ngayDu) + ')' : '') + '.',
+        x.kkMo ? 'Đang kiểm kê.' : !x.lanKK ? '<span class="t-do">Chưa chốt kiểm kê đầu kỳ.</span>' : x.kkQua ? '<span class="t-do">Kiểm kê ' + ngayNgan(x.lanKK) + ', quá 1 tháng.</span>' : ''];
+      const n3 = !km ? ['Bãi ' + x.moi + ' xe; chưa đối chiếu sổ sách (sắp triển khai).']
+        : km.loi ? ['<span class="t-do">' + esc(km.loi) + '</span>']
+        : ['Bãi ' + x.moi + ' xe, sổ sách ' + km.tong + ' xe chưa giao' + (km.lech ? ', <span class="t-do">lệch ' + km.lech + '</span>:<ul>'
+          + li(km.chuaThay.map(v => esc(v.m) + ' …' + esc(v.k.slice(-6)) + ': sổ sách admin có, thực tế bãi không thấy.')
+            .concat(km.ngoaiSo.map(v => esc(v.b) + ': thực tế ở bãi, sổ sách admin không có.'))) + '</ul>' : ': khớp.')];
+      return '<div class="gc-cot"><div class="gc-cn">Hyundai ' + esc(tenCn(x.cn)) + '</div>'
+        + '<div class="gc-nh">1. Xe công vụ, xe lái thử</div><ul>' + li(n1) + '</ul>'
+        + '<div class="gc-nh">2. Xưởng dịch vụ</div><ul>' + li(n2) + '</ul>'
+        + '<div class="gc-nh">3. Kho xe mới</div><ul>' + li(n3) + '</ul></div>';
+    }).join('') + '</div>'
+    + (kq.some(d => d.khoMoi && !d.khoMoi.loi) ? '<div class="bc-chu">Kho xe mới: sổ sách là xe kho chưa giao trên báo cáo bán hàng (DATA TỔNG, lúc ' + esc((kq.find(d => d.khoMoi && d.khoMoi.luc) || { khoMoi: {} }).khoMoi.luc || '') + '), so 6 số cuối số khung với xe mới bảo vệ ghi đang ở bãi.</div>' : '') + '</div>';
   xrGonDt();
   tt.forEach(x => xrLich(x.cn, lichSt(x.cn).thang || d0.ngay.slice(0, 7)));
 }
