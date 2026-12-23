@@ -628,9 +628,40 @@
 #xe-nd .cv-tong .cv-co { color: var(--green); }
 #xe-nd .cv-het { color: var(--text); font-weight: 500; } #xe-nd .cv-tong-n { color: var(--muted); white-space: nowrap; }
 @media (min-width: 761px) { #xe-nd .cv-hang { grid-template-columns: 200px minmax(0, 1fr); } }
-/* Điện thoại: tên xe và biển số cùng một dòng (người dùng chốt 23/12/2026), chi tiết xe ra ở dòng dưới */
-@media (max-width: 760px) { #xe-nd .cv-dong { grid-template-columns: 20px 84px auto minmax(0, 1fr); align-items: baseline; }
-  #xe-nd .cv-dong .cv-bien { grid-column: 4; } #xe-nd .cv-dong .cv-ct { grid-column: 3 / -1; } }
+/* Mọi khổ màn hình: tên xe và biển số cùng một dòng (người dùng chốt 23/12/2026), chi tiết xe ra ở dòng dưới */
+#xe-nd .cv-dong { display: grid; grid-template-columns: 20px 84px auto minmax(0, 1fr); column-gap: 8px; align-items: baseline; }
+#xe-nd .cv-dong .tag { width: auto; } #xe-nd .cv-ten { white-space: normal; }
+#xe-nd .cv-dong .cv-bien { grid-column: 4; } #xe-nd .cv-dong .cv-ct { grid-column: 3 / -1; margin-left: 0; }
+/* Link ?xe=: hệ màu Xanh Hyundai (người dùng chọn 23/12/2026 trong 4 bản thử theo bảng màu skill ui-ux-pro-max): navy #002C5F,
+   ô số và thẻ xe tô theo tình trạng (xanh lá sẵn sàng, cam bên ngoài, xám chưa có dữ liệu), nhãn trạng thái nền đặc chữ trắng */
+body:has(#xe-nd) { background: #eaf1f8; color: #0b1f3a; }
+body:has(#xe-nd) .topbar { background: #002c5f; }
+#xe-nd .xe-luc { color: #4a5d75; } #xe-nd .xe-luc b { color: #0b1f3a; font-weight: 700; }
+#xe-nd .bc-chu { color: #4a5d75; }
+#xe-nd .card.cv { background: transparent; border: 0; box-shadow: none; padding: 0; }
+#xe-nd .cv-2 { gap: 20px; }
+#xe-nd .cv-cot { background: #ffffff; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(15,23,42,.10); padding: 0 14px 14px; }
+#xe-nd .cv-dau { margin: 0 -14px 4px; padding: 12px 14px; border: 0; color: #fff; }
+#xe-nd .cv-dau.cn-NT { background: #002c5f; } #xe-nd .cv-dau.cn-PY { background: #007fa3; }
+#xe-nd .cv-dau .cv-ten-cn { font-size: 17px; font-weight: 600; } #xe-nd .cv-dau .cv-dem { color: rgba(255,255,255,.85); }
+#xe-nd .cv-o { border: 0; border-radius: 12px; padding: 12px 14px; }
+#xe-nd .cv-o .cv-loai { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+#xe-nd .cv-tong, #xe-nd .cv-tong-n { color: #4a5d75; }
+#xe-nd .cv-o.o-co { background: #dff5ea; } #xe-nd .cv-o.o-co .cv-loai, #xe-nd .cv-o.o-co .cv-co { color: #13803f; }
+#xe-nd .cv-o.o-co .cv-co { font-size: 30px; font-weight: 700; }
+#xe-nd .cv-o.o-ngoai { background: #fdebd8; } #xe-nd .cv-o.o-ngoai .cv-loai, #xe-nd .cv-o.o-ngoai .cv-het { color: #9a3b0c; }
+#xe-nd .cv-o.o-chua { background: #e3e9f0; } #xe-nd .cv-o.o-chua .cv-loai, #xe-nd .cv-o.o-chua .cv-het { color: #2f4760; }
+#xe-nd .cv-het { font-size: 17px; font-weight: 700; }
+#xe-nd .cv-dong { border: 0; border-left: 4px solid #4a5d75; background: #f0f5fa; border-radius: 8px; margin-top: 8px; padding: 8px 10px !important; }
+#xe-nd .cv-dong.s0 { border-left-color: #16a34a; background: #f1fbf5; }
+#xe-nd .cv-dong.s1 { border-left-color: #ea580c; background: #fff6ee; }
+#xe-nd .cv-dong.s0 .tag { background: #15803d; color: #fff; border-color: #15803d; font-weight: 600; }
+#xe-nd .cv-dong.s1 .tag { background: #c2410c; color: #fff; border-color: #c2410c; font-weight: 600; }
+#xe-nd .cv-ten { font-weight: 600; color: #0b1f3a; } #xe-nd .cv-ct { color: #0b1f3a; } #xe-nd .cv-stt { color: #4a5d75; }
+#xe-nd .cv-bien, #xe-nd .cv-gom .cv-bien { color: #4a5d75; }
+#xe-nd .cv-gom { border: 0; background: #f0f5fa; border-radius: 8px; margin-top: 8px; padding: 8px 10px; color: #4a5d75; }
+#xe-nd .cv-gom .tag { background: #ffffff; color: #4a5d75; }
+#xe-nd #xe-moi { background: #002c5f; color: #fff; border-color: #002c5f; border-radius: 10px; }
   #bc-nd.xr-trang .bang td:nth-child(2) { white-space: nowrap; }
   /* Điện thoại: dòng 1 các mục (cuộn ngang), dòng 2 chi nhánh viết tắt + ngày (chấm giao diện 21/12/2026: thanh lọc 3 dòng chiếm ~210px) */
   @media (max-width: 640px) { #bc-muc { flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #bc-cn button { padding: 0 10px; } .hang-bc { gap: 8px 6px; } #bc-muc::-webkit-scrollbar { display: none; } #bc-muc button { flex: none; }
@@ -1604,7 +1635,7 @@ function xrCtyThe(ds, cot, rieng, tv) {   // rieng: trả { chi nhánh → phầ
         !x.nha ? 'Cổng ' + esc(TEN_CN[x.cn] || x.cn) : ''].filter(Boolean).join(' · ')
       : r ? (r.nguoi ? esc(r.nguoi) + ', ' : '') + 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : '') + ', '
       + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)) + (!x.nha ? ', cổng ' + esc(TEN_CN[x.cn] || x.cn) : '') : '';
-    return '<div class="cv-dong' + (tt(x) === 2 ? ' chua' : '') + '"' + (r && r.lyDo ? ' title="' + esc(r.lyDo) + '"' : '') + '><span class="cv-stt">' + i + '</span>' + tag(t[0], t[1])
+    return '<div class="cv-dong s' + tt(x) + (tt(x) === 2 ? ' chua' : '') + '"' + (r && r.lyDo ? ' title="' + esc(r.lyDo) + '"' : '') + '><span class="cv-stt">' + i + '</span>' + tag(t[0], t[1])
       + '<span class="cv-ten">' + ten(x) + (x.khach ? ' <span class="mo">(xe ' + esc(TEN_CN[x.khach] || x.khach) + ')</span>' : '') + '</span><span class="cv-bien">' + (tv && !laBien(x.b) ? 'Số khung …' : '') + esc(x.b) + '</span>' + (ct ? '<span class="cv-ct">' + ct + '</span>' : '') + '</div>'; };
   const nhom = {}; ds.forEach(x => { let c = chuCn(x); if (cot && cot.length && !cot.includes(c)) { if (!x.ra) return; x = Object.assign({ khach: c }, x); c = x.cn; }
     (nhom[c] = nhom[c] || []).push(x); });
@@ -1623,14 +1654,14 @@ function xrCtyThe(ds, cot, rieng, tv) {   // rieng: trả { chi nhánh → phầ
   // danh sách xe bên phải (người dùng đề xuất 22/12/2026)
   // Ô số mỗi loại: "2 / 2 xe sẵn sàng" một dòng (người dùng chốt 22/12/2026: không chia nhiều dòng; trạng thái khác xem ở nhãn trong danh sách)
   const oSo = (ten0, xs) => { const san = xs.filter(x => tt(x) === 0).length;
-    if (tv) return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong">' + (san ? '<b class="cv-co">' + san + '</b> / ' + xs.length + ' xe sẵn sàng'
+    if (tv) return '<div class="cv-o ' + (san ? 'o-co' : xs.some(x => tt(x) === 1) ? 'o-ngoai' : 'o-chua') + '"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong">' + (san ? '<b class="cv-co">' + san + '</b> / ' + xs.length + ' xe sẵn sàng'
       : '<span class="cv-het">Chưa có xe sẵn sàng</span> <span class="cv-tong-n">(0 / ' + xs.length + ')</span>') + '</div></div>';
     return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong"><b>' + san + '</b> / ' + xs.length + ' xe sẵn sàng</div></div>'; };
   const veCot = (c, coDau) => {
     const xs = nhom[c] || [], cv = xs.filter(x => !laLt(x)), lt = xs.filter(laLt);
     const loai = (ten0, ys, dau) => ys.length ? '<div class="cv-hang">' + oSo(ten0, ys) + '<div class="cv-ds">' + xep(ys, dau, '') + '</div></div>' : '';
     // Trang chi nhánh (1 cột): tiêu đề trang đã có tên chi nhánh, không ghi lại (chấm giao diện 22/12/2026)
-    return '<div class="cv-cot">' + (coDau ? '<div class="cv-dau"><span class="cv-ten-cn">Hyundai ' + esc(TEN_CN[c] || c) + '</span>' + (xs.length ? '<span class="cv-dem">' + xs.length + ' xe</span>' : '') + '</div>' : '')
+    return '<div class="cv-cot">' + (coDau ? '<div class="cv-dau cn-' + c + '"><span class="cv-ten-cn">Hyundai ' + esc(TEN_CN[c] || c) + '</span>' + (xs.length ? '<span class="cv-dem">' + xs.length + ' xe</span>' : '') + '</div>' : '')
       + (tv ? loai('Lái thử', lt, 0) + loai('Công vụ', cv, lt.filter(x => tt(x) < 2).length)
         : loai('Công vụ', cv, 0) + loai('Lái thử', lt, cv.filter(x => tt(x) < 2).length))   // STT liên tục theo dòng có số (xe gom 1 dòng không đánh số)
       + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div>';
