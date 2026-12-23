@@ -477,21 +477,31 @@
   .cn-cv { cursor: default; }
   .cn-ghi { margin: 0; padding-left: 18px; font-size: var(--fs-2); line-height: 1.6; }
   .cn-moi { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 4px; align-content: start; }
-  .cn-moi-ds { font-size: var(--fs-2); }
-  .cn-moi-ds > div { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
-  .cn-moi-ds .cn-moi-ct { grid-column: 2 / -1; font-size: var(--fs-1); color: var(--muted); }
-  .cn-nhan2 { margin-top: 6px; }
-  .cn-lech { font-size: var(--fs-2); }
-  .cn-lech > div { display: grid; grid-template-columns: 32px minmax(0, 1.2fr) 72px minmax(0, 1.6fr); column-gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--border); }
-  .cn-lech > .cn-lech-dau { font-size: var(--fs-1); color: var(--muted); }
-  @media (max-width: 640px) { .cn-lech > div { grid-template-columns: 24px minmax(0, 1fr) 64px; } .cn-lech > div > span:nth-child(4) { grid-column: 2 / -1; } .cn-lech-dau span:nth-child(4) { display: none; } }
+  /* Bảng nhỏ trong thẻ chi nhánh (mục 3): STT căn phải, đầu cột nền nhạt (chấm giao diện 22/12/2026) */
+  .cn-bang { font-size: var(--fs-2); }
+  .cn-bang > div { display: grid; column-gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); align-items: baseline; }
+  .cn-bang > .cn-bang-dau { background: #f7f8fa; font-size: var(--fs-1); color: var(--muted); padding: 6px 0; }
+  .cn-bang > div > span:first-child { text-align: right; font-variant-numeric: tabular-nums; padding-right: 4px; }
+  .cn-bang .cn-stt { color: var(--muted); }
+  .cn-moi-ds > div { grid-template-columns: 32px 96px minmax(0, 1fr) 64px; }
+  .cn-moi-ds > div > .cn-ct { grid-column: 3 / -1; font-size: var(--fs-1); color: var(--muted); }
+  .cn-lech > div { grid-template-columns: 32px minmax(0, 1.2fr) 64px minmax(0, 1.4fr); }
+  .cn-lech > div > .cn-ct { color: var(--muted); }
+  @media (max-width: 640px) {
+    .cn-moi-ds > div { grid-template-columns: 24px 88px minmax(0, 1fr) 56px; }
+    .cn-lech > div { grid-template-columns: 24px minmax(0, 1fr) 56px; } .cn-lech > div > span:nth-child(4) { grid-column: 2 / -1; color: var(--muted); } .cn-lech > .cn-bang-dau > span:nth-child(4) { display: none; } }
+  .cn-nhan2 { margin-top: 10px; margin-bottom: 4px; }
   .cn-moi-trong { font-size: var(--fs-2); }
   @media (max-width: 640px) { .cn-cv, .cn-than { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; } }
   .cn-nhan { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-1); color: var(--muted); }
-  .cn-nhan > span:first-child { font-size: var(--fs-3); font-weight: 600; color: var(--text, #1f2937); }   /* tiêu đề mục 1–3 nổi bật (người dùng 22/12/2026) */
+  .cn-nhan > span:first-child { font-size: var(--fs-3); font-weight: 500; color: var(--text); }   /* tiêu đề mục 1–3 nổi bật (người dùng 22/12/2026) */
+  .cn-nhan:not(.cn-nhan2) { background: #f7f8fa; margin: 0 -20px 8px; padding: 6px 20px; }   /* dải nền thay chữ 600 (chấm giao diện 22/12/2026) */
+  @media (max-width: 640px) { .cn-nhan:not(.cn-nhan2) { margin: 0 -16px 8px; padding: 6px 16px; } }
   .cn-nhan.cn-nhan2 > span:first-child { font-size: var(--fs-2); font-weight: 500; }
   .xr-cn .o-xem { font-size: var(--fs-1); color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; font-family: inherit; }
   .xr-cn .o-xem:hover { text-decoration: underline; }
+  .xr-cn > .dau-card { flex-wrap: nowrap; align-items: center; } .xr-cn > .dau-card .card-title { min-width: 0; }
+  @media (max-width: 640px) { .xr-cn .o-xem { min-height: 40px; padding: 0 8px; margin-right: -8px; white-space: nowrap; } }
   .xr-cn-so { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0; }
   .xr-cn-so > div { display: flex; flex-direction: column; min-width: 0; }
   .xr-cn-so .nhan { font-size: var(--fs-1); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -609,6 +619,18 @@
   #xe-nd.xr-trang { --fs-3: 13px; font-size: 13px; } #xe-nd .cv > .card-title { display: none; } #xe-nd .xe-dau { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 12px; }
   #xe-nd .xe-dau h2 { margin: 0; font-size: var(--fs-4); font-weight: 500; }
   #xe-nd .xe-luc { font-size: var(--fs-2); color: var(--muted); } #xe-nd .xe-luc b { color: var(--text); font-weight: 500; font-size: var(--fs-4); }
+/* Link ?xe= cho TVBH, xem trên điện thoại (rà giao diện bằng skill ui-ux-pro-max 22/12/2026): chữ chính 15px, chữ phụ 13–14px;
+   biển số dùng --muted (4,8:1) thay --hint (2,6:1 không đạt 4,5:1); nút Làm mới cao 44px; số xe sẵn sàng tô xanh, không có xe ghi bằng chữ */
+#xe-nd.xr-trang { --fs-1: 13px; --fs-2: 14px; --fs-3: 15px; font-size: 15px; }
+#xe-nd .cv-gom .cv-bien, #xe-nd .cv-gom .cv-nh { color: var(--muted); }
+#xe-nd .cv-ct { color: var(--text); line-height: 1.5; }
+#xe-nd #xe-moi { min-height: 44px; padding: 0 16px; }
+#xe-nd .cv-tong .cv-co { color: var(--green); }
+#xe-nd .cv-het { color: var(--text); font-weight: 500; } #xe-nd .cv-tong-n { color: var(--muted); white-space: nowrap; }
+@media (min-width: 761px) { #xe-nd .cv-hang { grid-template-columns: 200px minmax(0, 1fr); } }
+/* Điện thoại: tên xe và biển số cùng một dòng (người dùng chốt 23/12/2026), chi tiết xe ra ở dòng dưới */
+@media (max-width: 760px) { #xe-nd .cv-dong { grid-template-columns: 20px 84px auto minmax(0, 1fr); align-items: baseline; }
+  #xe-nd .cv-dong .cv-bien { grid-column: 4; } #xe-nd .cv-dong .cv-ct { grid-column: 3 / -1; } }
   #bc-nd.xr-trang .bang td:nth-child(2) { white-space: nowrap; }
   /* Điện thoại: dòng 1 các mục (cuộn ngang), dòng 2 chi nhánh viết tắt + ngày (chấm giao diện 21/12/2026: thanh lọc 3 dòng chiếm ~210px) */
   @media (max-width: 640px) { #bc-muc { flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } #bc-cn button { padding: 0 10px; } .hang-bc { gap: 8px 6px; } #bc-muc::-webkit-scrollbar { display: none; } #bc-muc button { flex: none; }
@@ -1557,7 +1579,8 @@ const TINH_CN_XE = { '79': 'NT', '49': 'ĐL', '78': 'PY' };   // mã tỉnh bi�
 /** Khối Xe công vụ, lái thử đầu trang (người dùng chốt 19/12/2026): GĐBH xem nhanh để duyệt cho nhân viên dùng xe → mỗi đại lý một cột
  *  (Toàn hệ thống: cố định NT | PY | ĐL), trong cột chia Công vụ, Lái thử; mỗi xe một dòng, nhãn trạng thái đầu dòng (Sẵn sàng /
  *  Bên ngoài / Chưa có dữ liệu), sẵn sàng lên đầu. ds: ctyDs kèm cn (chi nhánh có cổng ghi); cot: chi nhánh làm cột (rỗng = theo dữ liệu). */
-function xrCtyThe(ds, cot, rieng) {   // rieng: trả { chi nhánh → phần xe công vụ } để đặt trong thẻ chi nhánh (trang Toàn hệ thống)
+function xrCtyThe(ds, cot, rieng, tv) {   // rieng: trả { chi nhánh → phần xe công vụ } để đặt trong thẻ chi nhánh (trang Toàn hệ thống)
+  // tv: link xem cho Tư vấn bán hàng (?xe=, rà giao diện 22/12/2026): Lái thử lên trước, chi tiết xe ra tách ý có nhãn, ô số nói rõ có/không có xe
   const nay = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
   // Một xe có thể có ở danh sách nhiều cổng (NT, PY cùng ghi từ 22/12/2026): lấy theo cổng chi nhánh quản lý xe (nha); chi nhánh đó
   // không ghi (ĐL) thì lấy cổng đang có xe ra ngoài (lượt ra muộn nhất), không có thì một dòng bất kỳ
@@ -1573,11 +1596,16 @@ function xrCtyThe(ds, cot, rieng) {   // rieng: trả { chi nhánh → phần xe
   const tt = x => x.ra ? 1 : x.nha ? (x.xn === false ? 3 : 0) : 2, TT = [['Sẵn sàng', 'xanh'], ['Bên ngoài', 'cam'], ['Chưa có dữ liệu', ''], ['Chưa xác nhận', '']];
   const laLt = x => /lái thử/i.test(x.m);
   const ten = x => esc(x.m.replace(/\bI10\b/g, 'i10').replace(/ \(ĐL\)$/, '').replace(/^Xe lái thử /i, '').replace(/ lái thử$/i, '').replace(/^Xe công vụ /i, '').replace(/ công vụ$/i, ''));
+  const laBien = b => /^\d{2}[A-Z]/.test(String(b));   // xe chưa biển: b là đuôi số khung
   const dong = (x, i) => { const r = x.ra, t = TT[tt(x)];
-    const ct = r ? (r.nguoi ? esc(r.nguoi) + ', ' : '') + 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : '') + ', '
+    const ct = r && tv ? [r.nguoi ? 'Người lái: ' + esc(r.nguoi) : '', r.lyDo ? esc(r.lyDo) : '',
+        'Ra lúc ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : ''),
+        'Đã đi ' + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)),
+        !x.nha ? 'Cổng ' + esc(TEN_CN[x.cn] || x.cn) : ''].filter(Boolean).join(' · ')
+      : r ? (r.nguoi ? esc(r.nguoi) + ', ' : '') + 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : '') + ', '
       + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)) + (!x.nha ? ', cổng ' + esc(TEN_CN[x.cn] || x.cn) : '') : '';
     return '<div class="cv-dong' + (tt(x) === 2 ? ' chua' : '') + '"' + (r && r.lyDo ? ' title="' + esc(r.lyDo) + '"' : '') + '><span class="cv-stt">' + i + '</span>' + tag(t[0], t[1])
-      + '<span class="cv-ten">' + ten(x) + (x.khach ? ' <span class="mo">(xe ' + esc(TEN_CN[x.khach] || x.khach) + ')</span>' : '') + '</span><span class="cv-bien">' + esc(x.b) + '</span>' + (ct ? '<span class="cv-ct">' + ct + '</span>' : '') + '</div>'; };
+      + '<span class="cv-ten">' + ten(x) + (x.khach ? ' <span class="mo">(xe ' + esc(TEN_CN[x.khach] || x.khach) + ')</span>' : '') + '</span><span class="cv-bien">' + (tv && !laBien(x.b) ? 'Số khung …' : '') + esc(x.b) + '</span>' + (ct ? '<span class="cv-ct">' + ct + '</span>' : '') + '</div>'; };
   const nhom = {}; ds.forEach(x => { let c = chuCn(x); if (cot && cot.length && !cot.includes(c)) { if (!x.ra) return; x = Object.assign({ khach: c }, x); c = x.cn; }
     (nhom[c] = nhom[c] || []).push(x); });
   const cacCot = (cot && cot.length ? cot : []).concat(Object.keys(nhom).filter(c => !(cot || []).includes(c)));
@@ -1595,13 +1623,16 @@ function xrCtyThe(ds, cot, rieng) {   // rieng: trả { chi nhánh → phần xe
   // danh sách xe bên phải (người dùng đề xuất 22/12/2026)
   // Ô số mỗi loại: "2 / 2 xe sẵn sàng" một dòng (người dùng chốt 22/12/2026: không chia nhiều dòng; trạng thái khác xem ở nhãn trong danh sách)
   const oSo = (ten0, xs) => { const san = xs.filter(x => tt(x) === 0).length;
+    if (tv) return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong">' + (san ? '<b class="cv-co">' + san + '</b> / ' + xs.length + ' xe sẵn sàng'
+      : '<span class="cv-het">Chưa có xe sẵn sàng</span> <span class="cv-tong-n">(0 / ' + xs.length + ')</span>') + '</div></div>';
     return '<div class="cv-o"><div class="cv-loai">' + ten0 + '</div><div class="cv-tong"><b>' + san + '</b> / ' + xs.length + ' xe sẵn sàng</div></div>'; };
   const veCot = (c, coDau) => {
     const xs = nhom[c] || [], cv = xs.filter(x => !laLt(x)), lt = xs.filter(laLt);
     const loai = (ten0, ys, dau) => ys.length ? '<div class="cv-hang">' + oSo(ten0, ys) + '<div class="cv-ds">' + xep(ys, dau, '') + '</div></div>' : '';
     // Trang chi nhánh (1 cột): tiêu đề trang đã có tên chi nhánh, không ghi lại (chấm giao diện 22/12/2026)
     return '<div class="cv-cot">' + (coDau ? '<div class="cv-dau"><span class="cv-ten-cn">Hyundai ' + esc(TEN_CN[c] || c) + '</span>' + (xs.length ? '<span class="cv-dem">' + xs.length + ' xe</span>' : '') + '</div>' : '')
-      + loai('Công vụ', cv, 0) + loai('Lái thử', lt, cv.filter(x => tt(x) < 2).length)   // STT liên tục theo dòng có số (xe gom 1 dòng không đánh số)
+      + (tv ? loai('Lái thử', lt, 0) + loai('Công vụ', cv, lt.filter(x => tt(x) < 2).length)
+        : loai('Công vụ', cv, 0) + loai('Lái thử', lt, cv.filter(x => tt(x) < 2).length))   // STT liên tục theo dòng có số (xe gom 1 dòng không đánh số)
       + (xs.length ? '' : '<div class="mo cv-trong">Chưa có xe trong danh sách.</div>') + '</div>';
   };
   if (rieng) { const kq = {}; cacCot.forEach(c => { const n = (nhom[c] || []).length;
@@ -1610,7 +1641,7 @@ function xrCtyThe(ds, cot, rieng) {   // rieng: trả { chi nhánh → phần xe
     Object.defineProperty(kq, 'tom', { value: c => { const xs = nhom[c] || [], d = k => xs.filter(x => tt(x) === k);
       return { tong: xs.length, san: d(0).length, ngoai: d(1).map(x => ({ ten: ten(x) + ' ' + esc(x.b), r: x.ra })), chua: d(2).length, cxn: d(3).length }; } });
     return kq; }
-  return '<div class="card cv"><h2 class="card-title">Xe công vụ, lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(c => veCot(c, cacCot.length > 1)).join('') + '</div>'
+  return '<div class="card cv"><h2 class="card-title">Xe công vụ, xe lái thử</h2><div class="cv-2" style="--cv-cot:' + cacCot.length + '">' + cacCot.map(c => veCot(c, cacCot.length > 1)).join('') + '</div>'
     + '</div>';
 }
 
@@ -1637,17 +1668,17 @@ function veBcXrTong(kq, ds) {
     const g2 = ghi([x.qua15 ? '<span class="t-do">' + x.qua15 + ' xe quá ' + x.lauNgay + ' ngày</span> trong xưởng.' : '',
       x.kt ? '<span class="t-do">Cần kiểm tra ' + x.kt + '</span>' + (x.ngayDu ? ' (tới ' + ngayNgan(x.ngayDu) + ')' : '') + ': ' + x.ktChi + '.' : '']);
     // Mục 3: danh sách nhập, xuất, ra tạm trong ngày (kèm xe đang ra tạm chưa vào) và danh sách xe lệch sổ sách (người dùng chốt 22/12/2026)
-    const dong = (a, b, c, d2) => '<div><span class="mo">' + a + '</span><span>' + b + '</span><span class="mo">' + c + '</span>' + (d2 ? '<span class="cn-moi-ct">' + d2 + '</span>' : '') + '</div>';
+    // Hai danh sách mục 3 cùng kiểu bảng có STT, đầu cột (chấm giao diện 22/12/2026)
     const mT = m => m ? esc(m) : '<span class="dash">–</span>';
-    const dsMoi = x.moiDs.length ? '<div class="cn-moi-ds">' + x.moiDs.map(o => dong(o.l + ' ' + (o.ngay ? ngayNgan(o.ngay) + ' ' : '') + esc(o.gio), mT(o.m), esc(o.b),
-      o.r ? esc([o.r.lyDo, o.r.nguoi].filter(Boolean).join(', ')) + ' · ' + (o.r.vaoLai ? 'vào ' + esc(o.r.vaoLai.slice(11)) : '<span class="' + (o.r.qua ? 't-do' : 't-cam') + '">chưa vào, ' + phutXr(o.r.phut) + '</span>') : '')).join('') + '</div>'
+    const bangCn = (lop, dau, hang) => '<div class="cn-bang ' + lop + '"><div class="cn-bang-dau">' + dau.map(t => '<span>' + t + '</span>').join('') + '</div>'
+      + hang.map((h, i) => '<div><span class="cn-stt">' + (i + 1) + '</span>' + h.map((t, k) => '<span' + (k >= dau.length - 1 ? ' class="cn-ct"' : '') + '>' + t + '</span>').join('') + '</div>').join('') + '</div>';
+    const dsMoi = x.moiDs.length ? bangCn('cn-moi-ds', ['STT', 'Loại, giờ', 'Tên xe', 'Số khung'], x.moiDs.map(o => [esc(o.l) + ' ' + (o.ngay ? ngayNgan(o.ngay) + ' ' : '') + esc(o.gio), mT(o.m), esc(o.b)]
+      .concat(o.r ? [esc([o.r.lyDo, o.r.nguoi].filter(Boolean).join(', ')) + ' · ' + (o.r.vaoLai ? 'vào ' + esc(o.r.vaoLai.slice(11)) : '<span class="' + (o.r.qua ? 't-do' : 't-cam') + '">chưa vào, ' + phutXr(o.r.phut) + '</span>')] : [])))
       : '<div class="mo cn-moi-trong">Không có xe mới nhập, xuất, ra tạm ngày ' + nVao + '.</div>';
-    // Xe lệch: STT | Tên xe | Số khung | Ghi chú (người dùng chốt 22/12/2026)
-    const lechDs = km && !km.loi ? km.chuaThay.map(v => [v.m, v.k.slice(-6), 'Sổ sách admin có, thực tế bãi không thấy'])
-      .concat(km.ngoaiSo.map(v => [v.m, v.b, 'Thực tế ở bãi, sổ sách admin không có'])) : [];
-    const lech = lechDs.length ? '<div class="cn-nhan cn-nhan2"><span>Xe lệch sổ sách (' + lechDs.length + ')</span></div><div class="cn-lech">'
-      + '<div class="cn-lech-dau"><span>STT</span><span>Tên xe</span><span>Số khung</span><span>Ghi chú</span></div>'
-      + lechDs.map((v, i) => '<div><span class="mo">' + (i + 1) + '</span><span>' + mT(v[0]) + '</span><span>' + esc(v[1]) + '</span><span class="mo">' + v[2] + '</span></div>').join('') + '</div>'
+    // Xe lệch: STT | Tên xe | Số khung | Ghi chú; ghi chú viết ngắn (chấm giao diện 22/12/2026)
+    const lechDs = km && !km.loi ? km.chuaThay.map(v => [mT(v.m), esc(v.k.slice(-6)), 'Sổ có, bãi không thấy'])
+      .concat(km.ngoaiSo.map(v => [mT(v.m), esc(v.b), 'Bãi có, ngoài sổ sách'])) : [];
+    const lech = lechDs.length ? '<div class="cn-nhan cn-nhan2"><span>Xe lệch sổ sách (' + lechDs.length + ')</span></div>' + bangCn('cn-lech', ['STT', 'Tên xe', 'Số khung', 'Ghi chú'], lechDs)
       : km && km.loi ? '<div class="t-do cn-moi-trong">Chưa đọc được sổ sách kho xe.</div>' : '';
     // Chỉ nút "Xem chi tiết" mở trang chi nhánh (người dùng chốt 22/12/2026: chạm cả thẻ dễ bấm nhầm; đã có nút lọc chi nhánh)
     return '<div class="card xr-cn"><div class="dau-card"><h2 class="card-title">Hyundai ' + tenCn(x.cn) + ' ' + kkCn(x) + '</h2><button class="o-xem" data-xr-cn="' + esc(x.cn) + '">Xem chi tiết ›</button></div>'
@@ -1676,7 +1707,7 @@ function xrKhung(ds, ngay) {
   // Giữ đúng chỗ (chấm giao diện 22/12/2026: khung chờ làm trang nhảy khi số về): dùng chiều cao khối xe công vụ, số ô, chiều cao
   // nhóm biểu đồ của lần xem trước (xrNhoKhung); chưa có thì ước lượng
   const nho = xrKhungNho(BC.cn) || { cv: BC.cn === 'ALL' ? 190 : 160, so: 4, bd: 230 };
-  const cv = nho.cv ? '<div class="card cv" style="min-height:' + nho.cv + 'px"><h2 class="card-title">Xe công vụ, lái thử</h2><span class="sk dai"></span></div>' : '';
+  const cv = nho.cv ? '<div class="card cv" style="min-height:' + nho.cv + 'px"><h2 class="card-title">Xe công vụ, xe lái thử</h2><span class="sk dai"></span></div>' : '';
   if (BC.cn === 'ALL') {
     const so = nhan => '<div><span class="nhan">' + nhan + '</span><div class="so-dong"><b>' + sk + '</b></div></div>';
     const cacXr = ds.filter(c => c !== 'ALL');
@@ -1690,7 +1721,7 @@ function xrKhung(ds, ngay) {
   } else {
     const o = nhan => '<div><div class="nhan">' + nhan + '</div><div class="so">' + sk + '</div></div>';
     nd.innerHTML = dau('Hyundai ' + esc(TEN_CN[BC.cn] || BC.cn)) + cv
-      + '<div class="bc-so xr-so" style="grid-template-columns:repeat(' + nho.so + ',minmax(0,1fr))">' + ['Xe trong xưởng', 'Xe vào ' + nVao, 'Xe ra cổng ' + nVao, 'Đang ra ngoài'].slice(0, nho.so).map(o).join('') + '</div>'
+      + '<div class="bc-so xr-so" style="grid-template-columns:repeat(' + nho.so + ',minmax(0,1fr))">' + ['Xe xưởng', 'Xe mới', 'Vào ' + nVao, 'Ra cổng ' + nVao, 'Đang ra ngoài'].slice(0, nho.so).map(o).join('') + '</div>'
       + '<div class="xr-bd">' + ['Xe trong xưởng theo khâu', 'Xe vào, ra cổng'].map(t => '<div class="card" style="min-height:' + nho.bd + 'px"><h2 class="card-title">' + t + '</h2><span class="sk dai"></span><span class="sk dai"></span></div>').join('') + '</div>';
   }
   xrGonDt();
@@ -1830,6 +1861,8 @@ function veBcXr(d) {
     : /Chờ sửa/.test(x.ttDms) ? 'cho' : /Đang sửa/.test(x.ttDms) ? 'dang' : /Sửa xong|Kiểm tra cuối/.test(x.ttDms) ? 'xong' : 'khac';
   const xtSc = xt ? xt.filter(x => !laMoi(x)) : [], xtMoi = xt ? xt.filter(laMoi) : [];
   const soSc = xtSc.length, soMoiT = xtMoi.length, kmD = xrKhoMoi(d);
+  // Ra tạm tách xưởng / xe mới (chấm giao diện 22/12/2026: xe mới ra tạm bị đếm vào Xe xưởng)
+  const tamSc = d.dangTam.filter(r => !laMoi(r)).length, tamMoiN = d.dangTam.length - tamSc;
   // Dòng phụ ô số: chỉ ghi phần khác tổng (chấm giao diện 21/12/2026: bỏ "Sửa chữa N" khi bằng tổng; tối đa 2 mẩu)
   const tach = ds => ds.some(laMoi) ? 'gồm ' + ds.filter(laMoi).length + ' xe mới' : '';
   const noi = a => a.filter(Boolean).join(' · ');
@@ -1875,7 +1908,7 @@ function veBcXr(d) {
             x.vao ? ngayNgan(x.vao) + ' <span class="mo">' + esc(x.vao.slice(11)) + '</span>' : '<span class="dash">–</span>', x.ngay === null ? '<span class="dash">–</span>' : x.ngay]
             .concat(kmD && !kmD.loi ? [ss ? (ss.ban ? 'Đã bán, chờ giao' : 'Tồn kho') : tag('không có trong sổ', 'do')] : []);
         }), [3], 15, 'Không có xe.') + '</div>'
-        + (kmD && !kmD.loi && kmD.chuaThay.length ? '<h3 class="xr-h3">Sổ sách có, bãi chưa thấy (' + kmD.chuaThay.length + ')</h3>'
+        + (kmD && !kmD.loi && kmD.chuaThay.length ? '<h3 class="xr-h3">Sổ có, bãi không thấy (' + kmD.chuaThay.length + ')</h3>'
           + '<div class="bc-chu">Xe kho chưa giao trên sổ sách mà bảo vệ không ghi đang ở bãi: có thể để ở showroom, nơi khác, hoặc đã giao mà sổ chưa ghi ngày giao.</div>'
           + '<div class="bang-gon">' + bang(['Số khung', 'Model', 'Màu', 'Tình trạng', 'Nhập kho'], kmD.chuaThay.map(x => [esc(x.k), esc(x.m), esc(x.mau),
             x.ban ? 'Đã bán, chờ giao' : 'Tồn kho', x.nk ? ngayVN(x.nk) : '<span class="dash">–</span>']), [], 15) + '</div>' : '')
@@ -1890,9 +1923,9 @@ function veBcXr(d) {
     const mc = Math.max(1, ...xh.map(x => Math.max(x.vao, x.ra))), cao = n => (n / mc * 100).toFixed(1) + '%';
     const qua15 = xt.filter(x => x.ngay > d.lauNgay).length, uoc7 = xt.filter(x => x.ngay > XT_CAM && x.vaoDms).length, nVao = ngayNgan(d.ngay);
     // Tách xe mới khỏi xe xưởng (người dùng chốt 22/12/2026): ô, biểu đồ khâu, danh sách xe xưởng chỉ tính xe sửa chữa; xe mới ô và bảng riêng
-    const oTren = [o2('Xe xưởng', soSc, '', d.dangTam.length ? 'gồm ' + d.dangTam.length + ' đang ra tạm' : ''), o2('Xe mới', soMoiT, kmD && kmD.lech ? 'lệch sổ sách' : '', kmD && !kmD.loi ? 'sổ sách ' + kmD.tong + ' xe chưa giao' : '', kmD ? 'data-xr-toi="xr-moi"' : ''),
-      o2('Xe vào ' + nVao, t.vao.length, '', tach(t.vao)),
-      o2('Xe ra cổng ' + nVao, t.cong.length, '', noi([tach(t.cong), dem('cho') ? dem('cho') + ' chờ DMS' : '']))]
+    const oTren = [o2('Xe xưởng', soSc, '', tamSc ? 'gồm ' + tamSc + ' đang ra tạm' : ''), o2('Xe mới', soMoiT, kmD && kmD.lech ? 'lệch ' + kmD.lech : '', noi([tamMoiN ? 'gồm ' + tamMoiN + ' đang ra tạm' : '', kmD && !kmD.loi ? 'sổ sách ' + kmD.tong + ' xe chưa giao' : '']), kmD ? 'data-xr-toi="xr-moi"' : ''),
+      o2('Vào ' + nVao, t.vao.length, '', tach(t.vao)),
+      o2('Ra cổng ' + nVao, t.cong.length, '', noi([tach(t.cong), dem('cho') ? dem('cho') + ' chờ DMS' : '']))]
       .concat(d.dangTam.length + ctyN ? [o2('Đang ra ngoài', d.dangTam.length + ctyN, tamQua ? tamQua + ' quá ' + d.tamGio + ' giờ' : '', 'Ra tạm ' + d.dangTam.length + (d.coCty ? ' · Xe công ty ' + ctyN : ''))] : []);
     const du = xd && ngayDu !== d.ngay ? 'data-xr-ngay="' + ngayDu + '"' : '';
     const oKt = [o2('Ra cổng chưa đủ thanh toán', xd ? xd.chua + xd.mo : '–', xd && xd.chua + xd.mo ? 'kiểm tra' : '', xd ? xd.ra + ' xe ra ngày ' + ngayNgan(ngayDu) : '', du),
@@ -2939,13 +2972,13 @@ async function xemXeCty(nut) {
     const d = await goi('xeCtyXem', XE_MA);
     // Điện thoại là chính (người dùng 22/12/2026): giờ cập nhật nổi bật ngay dưới tiêu đề, nút Làm mới cùng hàng tiêu đề
     // Tên trang đã ở thanh trên: hàng đầu chỉ giờ cập nhật + nút Làm mới
-    nd.innerHTML = '<div class="xe-dau"><div class="xe-luc" id="xe-luc">Cập nhật lúc <b>' + esc(d.luc.slice(11, 16)) + '</b> ngày ' + ngayNgan(d.luc.slice(0, 10)) + ' · tự làm mới mỗi phút</div><button class="btn" id="xe-moi">Làm mới</button></div>'
-      + xrCtyThe(d.ds, ['NT', 'PY'])
-      + '<div class="bc-chu">Sẵn sàng: xe đang ở đại lý. Bên ngoài: bảo vệ đã ghi xe ra, chưa ghi về (người lái, giờ ra, đã đi bao lâu; chữ đỏ: quá giờ). Chưa xác nhận / chưa có dữ liệu: bảo vệ chưa ghi xe, hỏi bảo vệ trước khi dùng.</div>';
+    nd.innerHTML = '<div class="xe-dau"><div class="xe-luc" id="xe-luc">Cập nhật <b>' + esc(d.luc.slice(11, 16)) + '</b> · ' + ngayNgan(d.luc.slice(0, 10)) + ' · tự làm mới</div><button class="btn" id="xe-moi">Làm mới</button></div>'
+      + xrCtyThe(d.ds, ['NT', 'PY'], null, true)
+      + '<div class="bc-chu">Sẵn sàng: xe đang ở đại lý. Bên ngoài: bảo vệ đã ghi xe ra, chưa ghi về (chữ đỏ: lái thử khách quá 4 giờ). Chưa xác nhận / chưa có dữ liệu: bảo vệ chưa ghi xe, hỏi bảo vệ trước khi dùng.</div>';
   } catch (e) {
     // Mất mạng: giữ số cũ, báo rõ đang xem số lúc nào
     const l = $('xe-luc');
-    if (l) l.innerHTML = '<span class="t-do">Không tải được số mới (' + esc(e.message || String(e)) + ').</span> Đang hiện ' + l.innerHTML.replace(/ · tự làm mới mỗi phút$/, '').replace(/^Cập nhật lúc/, 'số lúc') + '.';
+    if (l) l.innerHTML = '<span class="t-do">Không tải được số mới (' + esc(e.message || String(e)) + ').</span> Đang hiện ' + l.innerHTML.replace(/ · tự làm mới$/, '').replace(/^Cập nhật/, 'số lúc') + '.';
     else nd.innerHTML = '<div class="card"><p class="t-do">' + esc(e.message || String(e)) + '</p></div>';
     if (nut) { nut.disabled = false; nut.textContent = 'Làm mới'; }
   }
