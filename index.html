@@ -2517,12 +2517,20 @@ function veBcDvTong(d) {
 
 /** Toàn hệ thống: vẽ biểu đồ theo chiều ngang thật (chữ giữ cỡ chuẩn); biểu đồ tiến độ cao bằng cột phải, màn hình hẹp (một cột) cao 320. */
 let DV_TD = null;
+// Vẽ lại khi bề ngang khung đổi (24/12/2026): lần vẽ đầu đôi khi chạy lúc iframe nhúng chưa dàn xong (khung rộng 0 → vẽ 320 rồi bị phóng to, chữ to, đường kéo dãn).
+const _tdRO = window.ResizeObserver ? new ResizeObserver(() => {
+  const el = $('dv-td');
+  if (el && Math.abs(Math.round(el.clientWidth) - (el._w || 0)) > 4) veTienDo();
+}) : null;
 function veTienDo() {
   const el = $('dv-td');
   if (!el || !DV_TD) return;
+  if (_tdRO) _tdRO.observe(el);
+  if (el.clientWidth < 100) return;   // chưa dàn trang: chờ ResizeObserver gọi lại
   el.innerHTML = '';
   ['t3'].forEach(k => { const e = $('dv-' + k); if (e) e.innerHTML = DV_TD[k](Math.max(320, Math.round(e.clientWidth))); });
   const W = Math.max(320, Math.round(el.clientWidth)), cao = el.clientHeight;
+  el._w = Math.round(el.clientWidth);
   el.innerHTML = DV_TD.td(W, cao > 200 ? Math.round(cao) : 320);
 }
 
