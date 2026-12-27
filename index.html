@@ -1568,6 +1568,7 @@ function xrInGc(d) {
 
 /** Đối chiếu xe mới ở bãi (sổ cổng) với sổ sách kho xe chưa giao (d.khoMoi từ data.json BH; người dùng chốt 22/12/2026).
  *  So 6 ký tự cuối số khung. Trả null khi chi nhánh không đối chiếu. */
+const xrPhan = v => v.kh || v.px ? '; đã phân xe cho khách' + (v.kh ? ' ' + esc(v.kh) : '') + (v.px ? ' ngày ' + ngayNgan(v.px) : '') : '';
 function xrKhoMoi(d) {
   const km = d.khoMoi; if (!km) return null;
   if (km.loi) return { loi: km.loi, lech: 0 };
@@ -1707,7 +1708,8 @@ function veBcXrTong(kq, ds) {
       .concat(o.r ? [esc([o.r.lyDo, o.r.nguoi].filter(Boolean).join(', ')) + ' · ' + (o.r.vaoLai ? 'vào ' + esc(o.r.vaoLai.slice(11)) : '<span class="' + (o.r.qua ? 't-do' : 't-cam') + '">chưa vào, ' + phutXr(o.r.phut) + '</span>')] : [])))
       : '<div class="mo cn-moi-trong">Không có xe mới nhập, xuất, ra tạm ngày ' + nVao + '.</div>';
     // Xe lệch: STT | Tên xe | Số khung | Ghi chú; ghi chú viết ngắn (chấm giao diện 22/12/2026)
-    const lechDs = km && !km.loi ? km.chuaThay.map(v => [mT(v.m), esc(v.k.slice(-6)), 'Sổ có, bãi không thấy'])
+    // Xe đã phân cho khách: có thể đã giao, ghi thêm để người đọc phán đoán (người dùng 27/12/2026)
+    const lechDs = km && !km.loi ? km.chuaThay.map(v => [mT(v.m), esc(v.k.slice(-6)), 'Sổ có, bãi không thấy' + xrPhan(v)])
       .concat(km.ngoaiSo.map(v => [mT(v.m), esc(v.b), 'Bãi có, ngoài sổ sách'])) : [];
     const lech = lechDs.length ? '<div class="cn-nhan cn-nhan2"><span>Xe lệch sổ sách (' + lechDs.length + ')</span></div>' + bangCn('cn-lech', ['STT', 'Tên xe', 'Số khung', 'Ghi chú'], lechDs)
       : km && km.loi ? '<div class="t-do cn-moi-trong">Chưa đọc được sổ sách kho xe.</div>' : '';
@@ -1942,7 +1944,7 @@ function veBcXr(d) {
         + (kmD && !kmD.loi && kmD.chuaThay.length ? '<h3 class="xr-h3">Sổ có, bãi không thấy (' + kmD.chuaThay.length + ')</h3>'
           + '<div class="bc-chu">Xe kho chưa giao trên sổ sách mà bảo vệ không ghi đang ở bãi: có thể để ở showroom, nơi khác, hoặc đã giao mà sổ chưa ghi ngày giao.</div>'
           + '<div class="bang-gon">' + bang(['Số khung', 'Model', 'Màu', 'Tình trạng', 'Nhập kho'], kmD.chuaThay.map(x => [esc(x.k), esc(x.m), esc(x.mau),
-            x.ban ? 'Đã bán, chờ giao' : 'Tồn kho', x.nk ? ngayVN(x.nk) : '<span class="dash">–</span>']), [], 15) + '</div>' : '')
+            (x.ban ? 'Đã bán, chờ giao' : 'Tồn kho') + (x.kh || x.px ? ' <span class="mo">' + xrPhan(x).slice(2) + '</span>' : ''), x.nk ? ngayVN(x.nk) : '<span class="dash">–</span>']), [], 15) + '</div>' : '')
         + '</div>' : '');
   })();
   const dash = !xt ? '' : (() => {
