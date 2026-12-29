@@ -1572,12 +1572,14 @@ const xrPhan = v => v.kh || v.px ? '; đã phân xe cho khách' + (v.kh ? ' ' + 
 function xrKhoMoi(d) {
   const km = d.khoMoi; if (!km) return null;
   if (km.loi) return { loi: km.loi, lech: 0 };
+  // Bỏ xe ngập nước bảo hiểm thu hồi: đã chở đi, sổ chưa ghi ngày giao (người dùng 29/12/2026, NT 30 xe)
+  const ds = km.ds.filter(x => !/bảo hiểm thu hồi|ngập nước/i.test(x.kh || ''));
   const duoi = s => String(s || '').toUpperCase().slice(-6), so = {};
-  km.ds.forEach(x => { so[duoi(x.k)] = x; });
+  ds.forEach(x => { so[duoi(x.k)] = x; });
   const moi = (d.dsTrong || []).filter(x => x.nhom === 'Xe mới'), oBai = {};
   moi.forEach(x => { oBai[duoi(x.b)] = 1; });
-  const ngoaiSo = moi.filter(x => !so[duoi(x.b)]), chuaThay = km.ds.filter(x => !oBai[duoi(x.k)]);
-  return { luc: km.luc, tong: km.ds.length, so: x => so[duoi(x.b)] || null, ngoaiSo: ngoaiSo, chuaThay: chuaThay, lech: ngoaiSo.length + chuaThay.length };
+  const ngoaiSo = moi.filter(x => !so[duoi(x.b)]), chuaThay = ds.filter(x => !oBai[duoi(x.k)]);
+  return { luc: km.luc, tong: ds.length, so: x => so[duoi(x.b)] || null, ngoaiSo: ngoaiSo, chuaThay: chuaThay, lech: ngoaiSo.length + chuaThay.length };
 }
 
 /** Số liệu tóm tắt Cổng xe một chi nhánh (trang Toàn hệ thống). Cách tính giống veBcXr: "Cần kiểm tra" chỉ tới ngày đủ dữ liệu DMS. */
