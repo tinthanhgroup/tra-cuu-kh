@@ -327,20 +327,25 @@ async function kiemKe(viec, bien, nhom, xacNhan) {
   khoa(true); const d = await goiP('cxKiemKe', viec, bien || '', nhom || '', !!xacNhan); khoa(false); CHO_MS = 30000;
   // Máy chủ hỏi lại (kiểm kê lại trong 20 ngày, bấm Có chưa tới nửa danh sách, biển 4 số lạ)
   if (d && d.hoi) { if (confirm(d.hoi)) kiemKe(viec, bien, nhom, true); return; }
-  if (d) { S.d = d; if (viec === 'co' && !S.d.xe.some(x => gon(x.b) === gon(bien))) datDau(dau0()); $('bao').textContent = viec === 'chot' ? 'Đã chốt kiểm kê: ' + d.xe.length + ' xe trong xưởng.' : ''; ve(); }
+  if (d) { S.d = d; if (viec === 'co' && !S.d.xe.some(x => gon(x.b) === gon(bien))) datDau(dau0()); $('bao').textContent = viec === 'chot' ? 'Đã chốt kiểm kê: ' + d.xe.length + ' xe trong xưởng (' + d.xe.filter(x => x.nhom === 'Xe mới').length + ' xe mới).' : ''; ve(); }
 }
 
 // Số giờ lần kiểm kê đang mở (phản biện 15/12/2026: quên chốt thì danh sách ở chế độ kiểm kê nhiều ngày)
 const vaoSauKK = x => !!(S.d && S.d.kk && x.vao && x.vao >= S.d.kk.bd);
+// Kiểm kê xe mới (29/12/2026): chỉ xe mới cần bấm Có, xe xưởng giữ nút Tạm/Ra như thường
+const canKiemXe = x => !S.d.kk || !S.d.kk.moi || x.nhom === 'Xe mới';
+const laMoiGo = v => { const g = gon(v); return /^\d{6}$/.test(g) || (g.length >= 10 && g.length <= 22 && /\d{6}$/.test(g)); };
 const kkGioMo = () => S.d && S.d.kk ? (Date.now() - new Date(S.d.kk.bd.replace(' ', 'T') + ':00+07:00')) / 36e5 : 0;
 function ve() {
   const d = S.d, kk = d.kk, q = !rong();
   veBu();
   $('cn').textContent = d.cn + (nguoiPhien() ? ' · ' + nguoiPhien() : ''); document.title = 'Ra vào cổng – ' + (TEN_CN[d.cn] || d.cn);
   // Đếm trên xe cần kiểm (không ra tạm, vào trước lúc bắt đầu); xe thêm đếm riêng (phản biện 16/12/2026: số cũ có thể vượt 100%)
-  const canKiem = kk ? d.xe.filter(x => !x.tam && !vaoSauKK(x)) : [], soCo = canKiem.filter(x => x.kk).length;
-  $('kk').innerHTML = kk ? '<div class="kk">Đang kiểm kê (từ ' + ngayNgan(kk.bd) + ' ' + esc(kk.bd.slice(11)) + '): đã thấy <b>' + soCo + '/' + canKiem.length
-    + '</b> xe' + (kk.them.length ? ', thêm ' + kk.them.length + ' xe ngoài danh sách' : '') + '. Bấm Có ở xe đang có mặt; xe ngoài danh sách: gõ đủ biển rồi bấm Có mặt.'
+  const canKiem = kk ? d.xe.filter(x => canKiemXe(x) && !x.tam && !vaoSauKK(x)) : [], soCo = canKiem.filter(x => x.kk).length;
+  $('kk').innerHTML = kk ? '<div class="kk">Đang kiểm kê' + (kk.moi ? ' <b>xe mới</b>' : '') + ' (từ ' + ngayNgan(kk.bd) + ' ' + esc(kk.bd.slice(11)) + '): đã thấy <b>' + soCo + '/' + canKiem.length
+    + '</b> xe' + (kk.moi ? ' mới' : '') + (kk.them.length ? ', thêm ' + kk.them.length + ' xe ngoài danh sách' : '') + '. '
+    + (kk.moi ? 'Chỉ kiểm xe mới, xe xưởng giữ nguyên. Bấm Có ở xe mới có mặt; xe mới ngoài danh sách: bấm Khác, gõ 6 số cuối số khung rồi bấm Có mặt.'
+      : 'Bấm Có ở xe đang có mặt; xe ngoài danh sách: gõ đủ biển rồi bấm Có mặt.')
     + '<div class="nut3"><button class="btn chinh" id="kk-co">Có mặt</button><button class="btn" id="kk-chot">Chốt kiểm kê</button></div>'
     + (kkGioMo() > d.kkGio ? '<div class="do">Kiểm kê đã mở ' + Math.floor(kkGioMo()) + ' giờ: đi nốt rồi bấm Chốt, hoặc Hủy nếu bỏ dở.</div>' : '')
     + '<div style="margin-top:6px"><button class="lien" id="kk-huy">Hủy lần kiểm kê này</button></div></div>' : '';
@@ -372,7 +377,7 @@ function ve() {
   // Số xe trong xưởng nổi rõ (người dùng 16/12/2026: luôn biết có bao nhiêu xe trong xưởng)
   h += '<div class="nhom tong"><span>Xe trong xưởng: <b>' + tongTrong + '</b> xe' + (soMoi ? ' (' + soMoi + ' xe mới)' : '') + (tam.length && !q ? ' (thêm ' + tam.length + ' đang ra tạm)' : '') + '</span>' + (q ? '<span>khớp ' + ds.length + '</span>' : '<span>xếp theo số biển</span>') + '</div>';
   h += ds.length ? '<div class="ds">' + ds.map(x => '<div class="h' + (kk && x.kk ? ' co' : '') + '"><div style="min-width:0"><div class="bien">' + bienHien(x.b) + '</div><div class="phu">' + phuXe(x) + '</div></div>'
-    + (kk ? '<button class="btn nho" data-ra="' + esc(x.b) + '">Ra</button>' + (vaoSauKK(x) && !x.kk ? '<span class="phu">vào sau</span>'
+    + (kk && canKiemXe(x) ? '<button class="btn nho" data-ra="' + esc(x.b) + '">Ra</button>' + (vaoSauKK(x) && !x.kk ? '<span class="phu">vào sau</span>'
       : '<button class="btn nho' + (x.kk ? '' : ' chinh') + '" data-' + (x.kk ? 'bo' : 'co') + '="' + esc(x.b) + '">' + (x.kk ? 'Có ✓' : 'Có') + '</button>')
       : '<button class="btn nho" data-tam="' + esc(x.b) + '">Tạm</button><button class="btn nho chinh" data-ra="' + esc(x.b) + '">Ra</button>') + '</div>').join('') + '</div>'
     : '<p class="mo">' + (q ? 'Không có xe khớp trong xưởng. Xe vừa tới: bấm Xe vào.' : 'Không có xe.') + '</p>';
@@ -382,7 +387,8 @@ function ve() {
     + '</div><div class="phu">' + (r.ngay !== d.nay ? ngayNgan(r.ngay) + ' ' : '') + esc(r.gio) + (r.bu ? ' · ghi bù' : '') + (r.nguon === 'Nhập tay' && r.loai === 'Ra cổng' ? ' · chưa ghi vào' : '') + '</div></div><span></span>'
     + (r.huy ? '<button class="btn nho" data-huy="' + esc(r.id) + '">Hủy</button>' : '<span></span>') + '</div>').join('') + '</div></details>';
   h += '<div class="ghi">Kiểm kê gần nhất: ' + (d.lanKK ? ngayNgan(d.lanKK) + '/' + d.lanKK.slice(0, 4) : 'chưa có') + ' (mỗi tháng một lần).'
-    + (!kk && d.lanKK && !kkNhac ? ' <button class="lien" id="kk-bd">Bắt đầu kiểm kê</button>.' : '') + ' Bấm nhầm: Hủy trong ' + d.huyPhut + ' phút.'
+    + (!kk && d.lanKK && !kkNhac ? ' <button class="lien" id="kk-bd">Bắt đầu kiểm kê</button>.' : '')
+    + (!kk && d.lanKK ? ' Kiểm kê xe mới' + (d.lanKKMoi ? ' gần nhất ' + ngayNgan(d.lanKKMoi) : '') + ': <button class="lien" id="kk-bd-moi">Bắt đầu kiểm kê xe mới</button>.' : '') + ' Bấm nhầm: Hủy trong ' + d.huyPhut + ' phút.'
     + (S.bu ? '' : ' Mất mạng đã ghi giấy: <button class="lien" id="bu-mo">Ghi bù</button>.') + '</div>';
   $('nd').innerHTML = h;
 }
@@ -429,18 +435,22 @@ document.addEventListener('click', async e => {
   else if (c('#kk-co')) {
     if (rong()) { $('loi').textContent = 'Nhập biển số xe có mặt.'; return; }
     const x = xeChon();
+    if (S.d.kk.moi && !(x ? x.nhom === 'Xe mới' : laMoiGo($('bien').value))) { $('loi').textContent = 'Đang kiểm kê xe mới: bấm Khác, gõ 6 số cuối số khung. Xe xưởng không cần kiểm.'; return; }
     if (x) { kiemKe('co', x.b); return; }
     if (!bienDu($('bien').value)) { $('loi').textContent = 'Gõ đủ biển số (cả mã tỉnh, đủ số), hoặc bấm Có ở đúng xe trong danh sách.'; return; }
     const gan = khop().length, b = dinhDang($('bien').value);
     if (confirm(gan ? 'Xe ' + b + ' KHÔNG có trong danh sách (có ' + gan + ' xe số gần giống bên dưới: nếu là xe đó, bấm Thôi rồi bấm Có ở dòng xe). Vẫn ghi thêm xe ' + b + '?'
       : 'Xe ' + b + ' không có trong danh sách. Ghi thêm xe có mặt?')) kiemKe('co', b);
   }
+  else if (c('#kk-bd-moi') && confirm('Bắt đầu kiểm kê XE MỚI: đi bãi xe mới, mỗi xe gõ 6 số cuối số khung rồi bấm Có (hoặc Có mặt). Xe xưởng không cần kiểm. Bắt đầu?')) kiemKe('batDau', '', 'moi');
   else if (c('#kk-bd') && confirm('Bắt đầu kiểm kê: đi một vòng bãi, xưởng và bấm Có ở từng xe đang có mặt. Bắt đầu?')) kiemKe('batDau');
   else if (c('#kk-chot')) {
-    const can = S.d.xe.filter(x => !x.tam && !vaoSauKK(x)), chua = can.filter(x => !x.kk).length;
+    const can = S.d.xe.filter(x => canKiemXe(x) && !x.tam && !vaoSauKK(x)), chua = can.filter(x => !x.kk).length, moi = S.d.kk.moi;
+    if (moi && !can.length && !S.d.kk.them.length) { $('loi').textContent = 'Chưa bấm Có xe mới nào. Gõ 6 số cuối số khung từng xe rồi bấm Có mặt; bỏ dở thì bấm "Hủy lần kiểm kê này".'; return; }
     // 16/12/2026: lần kiểm kê thứ hai chốt khi chưa bấm Có xe nào, 38 xe thành "Không thấy"
     if (can.length && chua === can.length) { $('loi').textContent = 'Chưa bấm Có xe nào. Đi bấm Có từng xe đang có mặt rồi mới chốt; bỏ dở thì bấm "Hủy lần kiểm kê này".'; return; }
-    if (confirm('Chốt kiểm kê? ' + chua + ' xe chưa bấm Có sẽ ghi là KHÔNG CÓ trong xưởng (Kế toán sẽ kiểm tra).')) kiemKe('chot');
+    if (confirm(moi ? 'Chốt kiểm kê xe mới? ' + chua + ' xe mới chưa bấm Có sẽ ghi là KHÔNG CÓ ở bãi. Xe xưởng giữ nguyên.'
+      : 'Chốt kiểm kê? ' + chua + ' xe chưa bấm Có sẽ ghi là KHÔNG CÓ trong xưởng (Kế toán sẽ kiểm tra).')) kiemKe('chot');
   }
   else if (c('#kk-huy') && confirm('Hủy lần kiểm kê này (bỏ các đánh dấu)?')) kiemKe('huy');
   else if (c('summary')) S.moLs = !c('details').open;
