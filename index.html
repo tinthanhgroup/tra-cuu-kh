@@ -1557,7 +1557,7 @@ function xrInGc(d) {
     + '<h2>2. Xe đang ra tạm chưa về</h2>'
     + bg(['Ngày', 'Ra', 'Biển số', 'Lý do', 'Người đưa ra', 'Đã đi'], d.dangTam.map(r => [ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.lyDo), esc(r.nguoi), phutXr(r.phut)]), [])
     + (d.coCty ? '<h2>3. Xe công ty đang ra ngoài</h2>' + bg(['Ngày', 'Ra', 'Biển số', 'Model', 'Lý do', 'Người lái', 'Đã đi'],
-      cty.map(r => [ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.m), esc(r.lyDo), esc(r.nguoi), phutXr(r.phut)]), []) : '')
+      cty.map(r => [ngayNgan(r.ngay), esc(r.gio), esc(r.b), esc(r.m), esc(r.lyDo), esc(r.nguoi), r.rieng ? esc(r.rieng) : phutXr(r.phut)]), []) : '')
     + '<div style="margin-top:12px">Giờ giao ca: ……… giờ ……… ngày ……/……/………</div>'
     + '<div class="ky"><div>Người giao ca<span>(ký, ghi rõ họ tên)</span></div><div>Người nhận ca<span>(ký, ghi rõ họ tên)</span></div></div>';
   document.body.classList.add('dang-in');
@@ -1635,11 +1635,11 @@ function xrCtyThe(ds, cot, rieng, tv) {   // rieng: trả { chi nhánh → phầ
   const laBien = b => /^\d{2}[A-Z]/.test(String(b));   // xe chưa biển: b là đuôi số khung
   const dong = (x, i) => { const r = x.ra, t = TT[tt(x)];
     const ct = r && tv ? [r.nguoi ? 'Người lái: ' + esc(r.nguoi) : '', r.lyDo ? esc(r.lyDo) : '',
-        'Ra lúc ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : ''),
-        'Đã đi ' + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)),
+        r.rieng ? esc(r.rieng) : 'Ra lúc ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : ''),
+        r.rieng ? '' : 'Đã đi ' + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)),
         !x.nha ? 'Cổng ' + esc(TEN_CN[x.cn] || x.cn) : ''].filter(Boolean).join(' · ')
-      : r ? (r.nguoi ? esc(r.nguoi) + ', ' : '') + 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : '') + ', '
-      + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut)) + (!x.nha ? ', cổng ' + esc(TEN_CN[x.cn] || x.cn) : '') : '';
+      : r ? (r.nguoi ? esc(r.nguoi) + ', ' : '') + (r.rieng ? esc(r.rieng) : 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : '') + ', '
+      + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut))) + (!x.nha ? ', cổng ' + esc(TEN_CN[x.cn] || x.cn) : '') : '';
     return '<div class="cv-dong s' + tt(x) + (tt(x) === 2 ? ' chua' : '') + '"' + (r && r.lyDo ? ' title="' + esc(r.lyDo) + '"' : '') + '><span class="cv-stt">' + i + '</span>' + tag(t[0], t[1])
       + '<span class="cv-ten">' + ten(x) + (x.khach ? ' <span class="mo">(xe ' + esc(TEN_CN[x.khach] || x.khach) + ')</span>' : '') + '</span><span class="cv-bien">' + (tv && !laBien(x.b) ? 'Số khung …' : '') + esc(x.b) + '</span>' + (ct ? '<span class="cv-ct">' + ct + '</span>' : '') + '</div>'; };
   const nhom = {}; ds.forEach(x => { let c = chuCn(x); if (cot && cot.length && !cot.includes(c)) { if (!x.ra) return; x = Object.assign({ khach: c }, x); c = x.cn; }
@@ -1880,7 +1880,7 @@ function veBcXr(d) {
   t.huy = t.huy || []; t.chot = t.chot || []; t.khongThay = t.khongThay || []; t.them = t.them || [];
   const bu = r => /^Ghi bù/.test(r.ghiChu || '') ? 'ghi bù' : '';
   // Xe công ty (lái thử, công vụ; người dùng chốt 18/12/2026): bảng riêng, không đối chiếu DMS. Máy chủ bản cũ không có trường → bỏ qua
-  t.cty = t.cty || []; const ctyNgoai = d.ctyNgoai || [], gioCty = r => r.qua ? do_(phutXr(r.phut)) : phutXr(r.phut);
+  t.cty = t.cty || []; const ctyNgoai = d.ctyNgoai || [], gioCty = r => r.rieng ? esc(r.rieng) : r.qua ? do_(phutXr(r.phut)) : phutXr(r.phut);
   // Kiểm kê mở quá XR_KK_GIO giờ chưa chốt (phản biện 15/12/2026)
   const kkLau = d.kkMo && d.kkBd ? (Date.now() - new Date(d.kkBd.replace(' ', 'T') + ':00+07:00')) / 36e5 : 0;
   const kkQua = !d.lanKK || (Date.now() - new Date(d.lanKK + 'T00:00:00+07:00')) / 864e5 > (d.kkNhac || 35);

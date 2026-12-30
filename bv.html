@@ -377,8 +377,8 @@ function ve() {
     // Xe chưa có lượt ghi nào ở cổng: "Chưa xác nhận" + nút Có ở bãi (người dùng chốt 22/12/2026)
     const chuaXn = !r && x.xn === false;
     return '<div class="h g-lt"><div style="min-width:0"><div class="bien">' + bienHien(x.b) + (r ? ' <span class="tag cam">Đang ra ngoài</span>' : chuaXn ? ' <span class="tag">Chưa xác nhận</span>' : '') + '</div><div class="phu">' + esc(tenModel(x.m))
-      + (r ? ', ' + esc(r.lyDo) + ', ' + esc(r.nguoi) : chuaXn ? ', có ở bãi thì bấm Có ở bãi, không thì bấm Ra' : ', ở đại lý') + '</div>' + (r ? '<div class="phu">Ra ' + (r.ngay !== d.nay ? ngayNgan(r.ngay) + ' ' : '') + esc(r.gio)
-      + (qua ? ', <span class="do">đã đi ' + phutChu(r.phut) + '</span>' : '') + '</div>' : '') + '</div>'
+      + (r ? ', ' + esc(r.lyDo) + ', ' + esc(r.nguoi) : chuaXn ? ', có ở bãi thì bấm Có ở bãi, không thì bấm Ra' : ', ở đại lý') + '</div>' + (r ? '<div class="phu">' + (r.rieng ? esc(r.rieng) : 'Ra ' + (r.ngay !== d.nay ? ngayNgan(r.ngay) + ' ' : '') + esc(r.gio)
+      + (qua ? ', <span class="do">đã đi ' + phutChu(r.phut) + '</span>' : '')) + '</div>' : '') + '</div>'
       + (chuaXn ? '<button class="btn nho chinh" data-cty-bai="' + esc(x.b) + '">Có ở bãi</button>' : '<span></span>')
       + (r ? '<button class="btn nho chinh" data-cty-ve="' + esc(r.id) + '">Về</button>' : '<button class="btn nho" data-cty-ra="' + esc(x.b) + '">Ra</button>') + '</div>'; }).join('') + '</div>';
   // Số xe trong xưởng nổi rõ (người dùng 16/12/2026: luôn biết có bao nhiêu xe trong xưởng)
