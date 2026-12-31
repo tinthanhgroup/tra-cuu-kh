@@ -1634,12 +1634,13 @@ function xrCtyThe(ds, cot, rieng, tv) {   // rieng: trả { chi nhánh → phầ
   const laLt = x => /lái thử/i.test(x.m);
   const ten = x => esc(x.m.replace(/\bI10\b/g, 'i10').replace(/ \(ĐL\)$/, '').replace(/^Xe lái thử /i, '').replace(/ lái thử$/i, '').replace(/^Xe công vụ /i, '').replace(/ công vụ$/i, ''));
   const laBien = b => /^\d{2}[A-Z]/.test(String(b));   // xe chưa biển: b là đuôi số khung
-  // BD gần nhất trên DMS (người dùng 31/12/2026): đỏ khi quá 6 tháng; xe thanh lý máy chủ không gửi bd → không hiện
-  const bdDong = x => { if (x.bd === undefined) return '';
+  // BD gần nhất trên DMS (người dùng 31/12/2026): chỉ trang xem của TVBH (HCNS cũng xem, đề xuất BD); chữ đỏ khi quá 6 tháng;
+  // xe thanh lý máy chủ không gửi bd → không hiện
+  const bdDong = x => { if (!tv || x.bd === undefined) return '';
     if (!x.bd) return '<span class="cv-ct cv-bd mo">Chưa thấy lệnh BD trên DMS</span>';
     const ngay = Math.floor((Date.parse(nay) - Date.parse(x.bd.n)) / 864e5), thang = Math.floor(ngay / 30.44), qua = ngay > 183;
     return '<span class="cv-ct cv-bd' + (qua ? ' t-do' : ' mo') + '" title="' + esc(x.bd.t) + (x.bd.km > 1 ? ', ' + Number(x.bd.km).toLocaleString('vi-VN') + ' km' : '') + '">'
-      + (qua ? 'Quá hạn BD: ' : '') + 'BD gần nhất ' + ngayVN(x.bd.n) + ' (' + (thang < 1 ? ngay + ' ngày' : thang + ' tháng') + ' trước' + (tv && x.bd.cn ? ', ' + esc(TEN_CN[x.bd.cn] || x.bd.cn) : '') + ')</span>'; };
+      + 'BD gần nhất ' + ngayVN(x.bd.n) + ' (' + (thang < 1 ? ngay + ' ngày' : thang + ' tháng') + ' trước' + (tv && x.bd.cn ? ', ' + esc(TEN_CN[x.bd.cn] || x.bd.cn) : '') + ')</span>'; };
   const dong = (x, i) => { const r = x.ra, t = TT[tt(x)];
     const ct = r && tv ? [r.nguoi ? 'Người lái: ' + esc(r.nguoi) : '', r.lyDo ? esc(r.lyDo) : '',
         r.rieng ? esc(r.rieng) : 'Ra lúc ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : ''),
