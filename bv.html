@@ -42,6 +42,7 @@
   .bao .lien { padding: 10px 0; font-size: 14px; }
   .loi:empty, .bao:empty { display: none; }
   .bao.dang { color: var(--muted, #6b7280); }
+  .luu { color: var(--muted, #6b7280); font-size: 12px; margin-top: 4px; } .luu:empty { display: none; } .luu.do { color: var(--red); }
   .form { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: grid; gap: 8px; }
   .form b { font-weight: 500; }
   .kk { background: var(--amber-bg); border: 1px solid #f3d9a8; border-radius: var(--radius); padding: 12px 16px; margin-top: 8px; font-size: 14px; }
@@ -104,6 +105,7 @@
       <div class="chip" id="goi-y"></div>
       <div class="loi" id="loi"></div>
       <div class="bao" id="bao"></div>
+      <div class="luu" id="luu"></div>
     </div></div>
     <div id="kk"></div>
     <div id="hen"></div>
@@ -179,8 +181,8 @@ let CHO_MS = 30000;   // chốt kiểm kê ghi nhiều dòng: chờ lâu hơn
 function goi(ham, ...thamSo) {
   const ctrl = new AbortController(), hen = setTimeout(() => ctrl.abort(), CHO_MS);
   return fetch(API_URL, { method: 'POST', body: JSON.stringify({ ham, thamSo }), signal: ctrl.signal })
-    .then(r => r.json()).then(r => { if (!r.ok) throw new Error(r.loi); return r.kq; })
-    .catch(e => { throw new Error(e.name === 'AbortError' ? 'Máy chủ phản hồi chậm, thử lại.' : e.message); })
+    .then(r => r.json(), e => { e.mang = true; throw e; }).then(r => { if (!r.ok) throw new Error(r.loi); return r.kq; })
+    .catch(e => { const l = new Error(e.name === 'AbortError' ? 'Máy chủ phản hồi chậm, thử lại.' : e.message); l.mang = !!e.mang || e.name === 'AbortError'; throw l; })
     .finally(() => clearTimeout(hen));
 }
 async function goiP(ham, ...thamSo) {
@@ -189,10 +191,68 @@ async function goiP(ham, ...thamSo) {
   catch (e) { if (e.message.includes('HET_PHIEN')) { thoat(); $('loi-dn').textContent = 'Hết hạn 30 ngày, nhập lại mật khẩu.'; } else $('loi').textContent = e.message; return null; }
 }
 
+// Ghi ngầm (người dùng 31/12/2026: mỗi lần ghi phải chờ 5–6 giây): Xe vào, Xe ra, Ra tạm, Về / Vào lại đổi danh sách ngay trên máy,
+// lượt ghi vào hàng chờ (lưu trong máy, đóng trang vẫn còn) và gửi lần lượt lên máy chủ. Máy chủ từ chối (biển sai, xe đã có…): báo đỏ,
+// bỏ lượt đó, danh sách lấy lại theo máy chủ. Mất mạng: giữ lượt, 15 giây gửi lại; gửi chậm quá 2 phút thì Xe vào / Xe ra kèm giờ bấm
+// (ghi bù) để sổ đúng giờ xe qua cổng. Hàng chờ còn lượt thì không tải lại danh sách (khỏi mất dòng vừa ghi).
+const KHOA_HANG = KHOA + '_hang';
+let HANG = []; try { HANG = JSON.parse(localStorage.getItem(KHOA_HANG) || '[]'); } catch (e) {}
+let CHAY = false, MOI = null;
+const luuHang = () => { try { localStorage.setItem(KHOA_HANG, JSON.stringify(HANG)); } catch (e) {} };
+const bayGio = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16).replace('T', ' ');   // "yyyy-MM-dd HH:mm" giờ VN
+function veLuu() {
+  $('luu').className = 'luu' + (S.matMang ? ' do' : '');
+  $('luu').textContent = !HANG.length ? '' : S.matMang ? 'Chưa gửi được ' + HANG.length + ' lượt lên máy chủ (mạng chập chờn), tự gửi lại, không cần bấm lại.' : 'Đang lưu ' + HANG.length + ' lượt…';
+}
+// apDung(d): đổi danh sách trên máy cho giống kết quả sau khi ghi; huy: lượt có nút Hủy sau khi lưu xong (Xe vào, Xe ra, Ra tạm)
+function ghiNgam(ham, thamSo, bao, apDung, huy) {
+  HANG.push({ ham: ham, thamSo: thamSo, luc: bayGio(), t: Date.now(), bao: bao, huy: !!huy });
+  luuHang();
+  if (apDung) apDung(S.d);
+  S.form = null; S.goiY = []; datDau(dau0());
+  if (S.bu) { S.bu.gio = ''; $('bu').dataset.ve = '-'; }
+  $('loi').textContent = ''; $('bao').className = 'bao'; $('bao').textContent = bao;
+  ve(); veLuu(); chayHang();
+}
+async function chayHang() {
+  if (CHAY || !PHIEN) return;
+  CHAY = true;
+  while (HANG.length && PHIEN) {
+    const op = HANG[0], ts = op.thamSo.slice();
+    if ((op.ham === 'cxVao' || (op.ham === 'xrRa' && ts[1] === 'ra')) && !ts[ts.length - 1] && Date.now() - op.t > 120000) ts[ts.length - 1] = op.luc;
+    try {
+      const d = await goi(op.ham, PHIEN.token, ...ts);
+      HANG.shift(); luuHang(); S.matMang = false;
+      if (d && (d.hoi || d.goiY)) { $('loi').textContent = 'Chưa ghi được xe ' + ts[0] + ': gõ lại biển rồi bấm lại.'; continue; }
+      MOI = d; S.opCuoi = op;
+    } catch (e) {
+      const m = e.message || '';
+      if (m.includes('HET_PHIEN')) { CHAY = false; thoat(); $('loi-dn').textContent = 'Hết hạn 30 ngày, nhập lại mật khẩu (lượt chưa lưu sẽ gửi tiếp).'; return; }
+      if (e.mang) { op.lan = 1; luuHang(); S.matMang = true; veLuu(); CHAY = false; setTimeout(chayHang, 15000); return; }
+      HANG.shift(); luuHang(); S.opCuoi = null;
+      // Gửi lại sau mất mạng mà máy chủ báo đã có: lượt trước thực ra đã lưu → bỏ qua, không báo lỗi
+      if (!(op.lan && /đang có trong xưởng|đang ra ngoài|đang ra tạm|Không thấy xe ra tạm|đã tính là ở đại lý/.test(m))) { $('loi').textContent = 'Không ghi được: ' + m; if ($('bao').textContent === op.bao) $('bao').textContent = ''; }
+      S.taiLai = true;
+    }
+  }
+  CHAY = false; veLuu();
+  if (HANG.length) return;
+  // Hết hàng chờ: danh sách theo máy chủ; lượt cuối có nút Hủy như trước
+  if (MOI) {
+    const d = MOI, op = S.opCuoi; S.d = d; MOI = null; S.taiLai = false;
+    if (op && $('bao').textContent === op.bao) {
+      const r = op.huy && d.homNay[0];
+      if (d.trung) $('bao').textContent = 'Xe này đã ghi ra lúc ' + d.trung + ', không ghi thêm.';
+      else $('bao').innerHTML = esc(op.bao) + (r && r.huy ? '<button class="lien" data-huy="' + esc(r.id) + '">Hủy</button>' : '');
+    }
+    ve();
+  } else if (S.taiLai) { S.taiLai = false; tai(); }
+}
+
 function hien(man) {
   $('man-dn').hidden = man !== 'dn'; $('man').hidden = man !== 'bv'; $('thoat').hidden = man === 'dn'; $('cn').hidden = man === 'dn';
   clearInterval(S.hen);
-  if (man === 'bv') { tai(); S.hen = setInterval(() => { if (!S.form && !document.hidden) tai(); }, 60000); $('bien').focus(); }
+  if (man === 'bv') { tai(); chayHang(); S.hen = setInterval(() => { if (!S.form && !document.hidden) tai(); }, 60000); $('bien').focus(); }
   else $('mk').focus();
 }
 async function dangNhap() {
@@ -206,7 +266,7 @@ async function dangNhap() {
 }
 function thoat() { PHIEN = null; try { localStorage.removeItem(KHOA); } catch (e) {} hien('dn'); }
 
-async function tai() { const d = await goiP('xrDanhSach'); if (d) { S.d = d; ve(); } }
+async function tai() { if (S.d && HANG.length) return; const d = await goiP('xrDanhSach'); if (d && !(S.d && HANG.length)) { S.d = d; ve(); } }
 // Ghi xong: thông báo kèm nút Hủy ngay (đánh giá giao diện 12/12/2026: bấm nhầm không phải mở mục Hôm nay)
 const dat = (d, bao, huy) => { if (!d) return; if (d.goiY) { S.goiY = d.goiY; veGoiY(); return; } S.d = d; S.form = null; S.goiY = []; datDau(dau0());
   // Ghi bù: ghi xong xóa giờ, xe sau phải nhập giờ trên giấy của xe đó (phản biện 16/12/2026: quên Thoát, mọi lần ghi sau mang giờ cũ)
@@ -254,6 +314,19 @@ async function xeVao(bien, nguon, xacNhan) {
   // Xe công ty (kể cả xe NT, ĐL tới PY) không ra ngoài thì đã tính ở đại lý: không cần ghi vào (người dùng chốt 19/12/2026)
   if (c && !c.ra) { $('loi').textContent = 'Xe ' + c.b + ' là xe công ty, đã tính là ở đại lý, không cần ghi vào. Khi xe đi: ' + (c.an ? 'gõ biển rồi bấm Xe ra.' : 'bấm Ra ở mục Xe công ty.'); return; }
   const luc = lucBu(); if (luc === null) return;
+  // Ghi ngầm: xe công ty về; biển đủ 5 số hoặc xe mới (6 số cuối số khung). Biển 4 số, biển chưa đủ: máy chủ có thể hỏi lại → chờ như cũ
+  const g = gon(bien), lx = luc || bayGio();
+  if (c) { ghiNgam('cxVao', [bien, '', nguon || 'tay', false, luc], 'Đã ghi xe công ty ' + c.b + ' về.', () => { c.ra = null; }); return; }
+  if (/^\d{2}[A-Z]{1,2}\d{5}$/.test(g) || laMoiGo(g)) {
+    if (S.d.xe.some(x => gon(x.b) === g)) { $('loi').textContent = 'Xe ' + dinhDang(g) + ' đang có trong xưởng.'; return; }
+    const b = laMoiGo(g) ? g : dinhDang(g), nhom = laMoiGo(g) ? 'Xe mới' : 'Dịch vụ';
+    ghiNgam('cxVao', [bien, '', nguon || 'tay', !!xacNhan, luc], 'Đã ghi ' + (luc ? 'bù ' : '') + 'xe vào ' + b + ' lúc ' + lx.slice(11) + (luc ? ' (giờ trên giấy)' : '') + '.', d => {
+      d.xe.push({ b: b, m: '', nhom: nhom, vao: lx, vaoDms: false, ngay: 0, tam: null, kk: false, them: false });
+      d.homNay.unshift({ b: b, loai: 'Vào', ngay: lx.slice(0, 10), gio: lx.slice(11), nhom: nhom, bu: !!luc });
+      d.hen = (d.hen || []).filter(h => gon(h.b) !== g);
+    }, true);
+    return;
+  }
   khoa(true); const d = await goiP('cxVao', bien, '', nguon || 'tay', !!xacNhan, luc); khoa(false);
   // Biển 4 số chưa từng vào xưởng: máy chủ hỏi lại (dễ là gõ thiếu số)
   if (d && d.hoi) { if (confirm(d.hoi)) xeVao(bien, nguon, true); return; }
@@ -283,6 +356,15 @@ async function xeRa(x) {
     else if (!confirm('Xe ' + b + ' không có trong xưởng (chưa ghi vào). Vẫn ghi xe ra ' + b + '?')) return;
   }
   const luc = lucBu(); if (luc === null) return;
+  if (x && x.tam) { $('loi').textContent = 'Xe ' + x.b + ' đang ra tạm: bấm "Vào lại" khi xe về.'; return; }
+  if (x || bienDu(b)) {
+    const bb = x ? x.b : dinhDang(b), lx = luc || bayGio();
+    ghiNgam('xrRa', [x ? x.b : b, 'ra', '', '', '', x ? 'ds' : 'tay', luc], 'Đã ghi ' + (luc ? 'bù ' : '') + 'xe ra ' + bb + ' lúc ' + lx.slice(11) + (luc ? ' (giờ trên giấy)' : '') + '.', d => {
+      if (x) d.xe = d.xe.filter(y => y !== x);
+      d.homNay.unshift({ b: bb, loai: 'Ra cổng', ngay: lx.slice(0, 10), gio: lx.slice(11), nguon: x ? 'Danh sách' : 'Nhập tay', bu: !!luc });
+    }, true);
+    return;
+  }
   khoa(true); const d = await goiP('xrRa', x ? x.b : b, 'ra', '', '', '', x ? 'ds' : 'tay', luc); khoa(false);
   dat(d, d ? 'Đã ghi ' + (luc ? 'bù ' : '') + 'xe ra ' + (d.homNay[0] || {}).b + ' lúc ' + (d.homNay[0] || {}).gio + (luc ? ' (giờ trên giấy)' : '') + '.' : '', true);
 }
@@ -309,9 +391,12 @@ function veForm() {
   $('tam-ok').onclick = async () => {
     if (!f.lyDo && !f.cty) { $('loi').textContent = 'Chọn lý do ra tạm.'; return; }
     if (!f.nguoi.trim()) { $('loi').textContent = f.cty ? 'Ghi tên người lái xe.' : 'Ghi tên người đưa xe ra.'; return; }
-    khoa(true); const d = await goiP('xrRa', f.b, 'tam', f.lyDo, f.nguoi, '', f.cty ? 'cty' : 'ds'); khoa(false);
-    dat(d, d ? (f.cty ? 'Đã ghi xe công ty ' + f.b + ' ra ngoài.' : 'Đã ghi ra tạm ' + f.b + '.') : '', true);
-    veForm();
+    const lx = bayGio(), ra = { id: '', ngay: lx.slice(0, 10), gio: lx.slice(11), lyDo: f.lyDo, nguoi: f.nguoi.trim(), phut: 0 };
+    ghiNgam('xrRa', [f.b, 'tam', f.lyDo, f.nguoi, '', f.cty ? 'cty' : 'ds'], f.cty ? 'Đã ghi xe công ty ' + f.b + ' ra ngoài.' : 'Đã ghi ra tạm ' + f.b + '.', d => {
+      if (f.cty) { const c = ctyTim(f.b); if (c) { c.ra = ra; c.an = false; c.xn = true; } }
+      else { const x = d.xe.find(y => gon(y.b) === gon(f.b)); if (x) x.tam = ra; }
+      d.homNay.unshift({ b: f.b, loai: 'Ra tạm', ngay: ra.ngay, gio: ra.gio, nhom: f.cty ? 'Xe công ty' : '' });
+    }, true);
   };
   $('tam-thoi').onclick = () => { S.form = null; veForm(); };
 }
@@ -432,8 +517,15 @@ document.addEventListener('click', async e => {
   else if (c('[data-tam]')) moTam(tim(c('[data-tam]').dataset.tam));
   else if (c('[data-cty-ra]')) moCty(ctyTim(c('[data-cty-ra]').dataset.ctyRa));
   else if (c('[data-cty-bai]')) { khoa(true); const d = await goiP('cxCoBai', c('[data-cty-bai]').dataset.ctyBai); khoa(false); dat(d, 'Đã xác nhận xe ' + c('[data-cty-bai]').dataset.ctyBai + ' có ở bãi.'); }
-  else if (c('[data-cty-ve]')) { khoa(true); const d = await goiP('xrVaoLai', c('[data-cty-ve]').dataset.ctyVe); khoa(false); dat(d, 'Đã ghi xe công ty về.'); }
-  else if (c('[data-vao-lai]')) { khoa(true); const d = await goiP('xrVaoLai', c('[data-vao-lai]').dataset.vaoLai); khoa(false); dat(d, 'Đã ghi xe vào lại.'); }
+  else if (c('[data-cty-ve]') || c('[data-vao-lai]')) {
+    const cty = !!c('[data-cty-ve]'), id = cty ? c('[data-cty-ve]').dataset.ctyVe : c('[data-vao-lai]').dataset.vaoLai;
+    // Lượt ra vừa ghi ngầm chưa có mã: chờ lưu xong
+    if (!id) { $('loi').textContent = 'Đang lưu lượt ra của xe này, chờ vài giây rồi bấm lại.'; return; }
+    ghiNgam('xrVaoLai', [id], cty ? 'Đã ghi xe công ty về.' : 'Đã ghi xe vào lại.', d => {
+      (d.cty || []).forEach(x => { if (x.ra && x.ra.id === id) x.ra = null; });
+      d.xe.forEach(x => { if (x.tam && x.tam.id === id) x.tam = null; });
+    });
+  }
   else if (c('[data-huy]') && confirm('Hủy dòng ghi nhầm này?')) { khoa(true); const d = await goiP('xrHuy', c('[data-huy]').dataset.huy); khoa(false); dat(d, 'Đã hủy.'); }
   else if (c('[data-hen-het]')) { S.henHet = true; veGoiY(); }
   else if (c('[data-co]')) kiemKe('co', c('[data-co]').dataset.co);
