@@ -632,6 +632,7 @@
 #xe-nd .cv-dong { display: grid; grid-template-columns: 20px 84px auto minmax(0, 1fr); column-gap: 8px; align-items: baseline; }
 #xe-nd .cv-dong .tag { width: auto; } #xe-nd .cv-ten { white-space: normal; }
 #xe-nd .cv-dong .cv-bien { grid-column: 4; } #xe-nd .cv-dong .cv-ct { grid-column: 3 / -1; margin-left: 0; }
+.cv-bd.mo, #xe-nd .cv-bd.mo { color: var(--muted); } .cv-bd.t-do, #xe-nd .cv-bd.t-do { color: var(--red); font-weight: 600; }
 /* Link ?xe=: hệ màu Xanh Hyundai (người dùng chọn 23/12/2026 trong 4 bản thử theo bảng màu skill ui-ux-pro-max): navy #002C5F,
    ô số và thẻ xe tô theo tình trạng (xanh lá sẵn sàng, cam bên ngoài, xám chưa có dữ liệu), nhãn trạng thái nền đặc chữ trắng */
 body:has(#xe-nd) { background: #eaf1f8; color: #0b1f3a; }
@@ -1633,6 +1634,12 @@ function xrCtyThe(ds, cot, rieng, tv) {   // rieng: trả { chi nhánh → phầ
   const laLt = x => /lái thử/i.test(x.m);
   const ten = x => esc(x.m.replace(/\bI10\b/g, 'i10').replace(/ \(ĐL\)$/, '').replace(/^Xe lái thử /i, '').replace(/ lái thử$/i, '').replace(/^Xe công vụ /i, '').replace(/ công vụ$/i, ''));
   const laBien = b => /^\d{2}[A-Z]/.test(String(b));   // xe chưa biển: b là đuôi số khung
+  // BD gần nhất trên DMS (người dùng 31/12/2026): đỏ khi quá 6 tháng; xe thanh lý máy chủ không gửi bd → không hiện
+  const bdDong = x => { if (x.bd === undefined) return '';
+    if (!x.bd) return '<span class="cv-ct cv-bd mo">Chưa thấy lệnh BD trên DMS</span>';
+    const ngay = Math.floor((Date.parse(nay) - Date.parse(x.bd.n)) / 864e5), thang = Math.floor(ngay / 30.44), qua = ngay > 183;
+    return '<span class="cv-ct cv-bd' + (qua ? ' t-do' : ' mo') + '" title="' + esc(x.bd.t) + (x.bd.km > 1 ? ', ' + Number(x.bd.km).toLocaleString('vi-VN') + ' km' : '') + '">'
+      + (qua ? 'Quá hạn BD: ' : '') + 'BD gần nhất ' + ngayVN(x.bd.n) + ' (' + (thang < 1 ? ngay + ' ngày' : thang + ' tháng') + ' trước' + (tv && x.bd.cn ? ', ' + esc(TEN_CN[x.bd.cn] || x.bd.cn) : '') + ')</span>'; };
   const dong = (x, i) => { const r = x.ra, t = TT[tt(x)];
     const ct = r && tv ? [r.nguoi ? 'Người lái: ' + esc(r.nguoi) : '', r.lyDo ? esc(r.lyDo) : '',
         r.rieng ? esc(r.rieng) : 'Ra lúc ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : ''),
@@ -1641,7 +1648,7 @@ function xrCtyThe(ds, cot, rieng, tv) {   // rieng: trả { chi nhánh → phầ
       : r ? (r.nguoi ? esc(r.nguoi) + ', ' : '') + (r.rieng ? esc(r.rieng) : 'ra ' + esc(r.gio) + (r.ngay !== nay ? ' ' + ngayNgan(r.ngay) : '') + ', '
       + (r.qua ? '<span class="t-do">' + phutXr(r.phut) + '</span>' : phutXr(r.phut))) + (!x.nha ? ', cổng ' + esc(TEN_CN[x.cn] || x.cn) : '') : '';
     return '<div class="cv-dong s' + tt(x) + (tt(x) === 2 ? ' chua' : '') + '"' + (r && r.lyDo ? ' title="' + esc(r.lyDo) + '"' : '') + '><span class="cv-stt">' + i + '</span>' + tag(t[0], t[1])
-      + '<span class="cv-ten">' + ten(x) + (x.khach ? ' <span class="mo">(xe ' + esc(TEN_CN[x.khach] || x.khach) + ')</span>' : '') + '</span><span class="cv-bien">' + (tv && !laBien(x.b) ? 'Số khung …' : '') + esc(x.b) + '</span>' + (ct ? '<span class="cv-ct">' + ct + '</span>' : '') + '</div>'; };
+      + '<span class="cv-ten">' + ten(x) + (x.khach ? ' <span class="mo">(xe ' + esc(TEN_CN[x.khach] || x.khach) + ')</span>' : '') + '</span><span class="cv-bien">' + (tv && !laBien(x.b) ? 'Số khung …' : '') + esc(x.b) + '</span>' + (ct ? '<span class="cv-ct">' + ct + '</span>' : '') + bdDong(x) + '</div>'; };
   const nhom = {}; ds.forEach(x => { let c = chuCn(x); if (cot && cot.length && !cot.includes(c)) { if (!x.ra) return; x = Object.assign({ khach: c }, x); c = x.cn; }
     (nhom[c] = nhom[c] || []).push(x); });
   const cacCot = (cot && cot.length ? cot : []).concat(Object.keys(nhom).filter(c => !(cot || []).includes(c)));
@@ -3019,7 +3026,7 @@ async function xemXeCty(nut) {
     // Tên trang đã ở thanh trên: hàng đầu chỉ giờ cập nhật + nút Làm mới
     nd.innerHTML = '<div class="xe-dau"><div class="xe-luc" id="xe-luc">Cập nhật <b>' + esc(d.luc.slice(11, 16)) + '</b> · ' + ngayNgan(d.luc.slice(0, 10)) + ' · tự làm mới</div><button class="btn" id="xe-moi">Làm mới</button></div>'
       + xrCtyThe(d.ds, ['NT', 'PY'], null, true)
-      + '<div class="bc-chu">Sẵn sàng: xe đang ở đại lý. Bên ngoài: bảo vệ đã ghi xe ra, chưa ghi về (chữ đỏ: lái thử khách quá 4 giờ). Chưa xác nhận / chưa có dữ liệu: bảo vệ chưa ghi xe, hỏi bảo vệ trước khi dùng.</div>';
+      + '<div class="bc-chu">Sẵn sàng: xe đang ở đại lý. Bên ngoài: bảo vệ đã ghi xe ra, chưa ghi về (chữ đỏ: lái thử khách quá 4 giờ). BD gần nhất theo DMS, chữ đỏ: quá 6 tháng chưa BD. Chưa xác nhận / chưa có dữ liệu: bảo vệ chưa ghi xe, hỏi bảo vệ trước khi dùng.</div>';
   } catch (e) {
     // Mất mạng: giữ số cũ, báo rõ đang xem số lúc nào
     const l = $('xe-luc');
